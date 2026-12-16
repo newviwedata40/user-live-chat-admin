@@ -12,6 +12,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : Activity() {
@@ -38,9 +39,12 @@ class MainActivity : Activity() {
         setContentView(webView)
         webView.loadUrl(adminUrl)
         askNotificationPermission()
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            getSharedPreferences("push", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
-            sendCurrentFcmTokenToPage()
+        // Firebase Messaging becomes available after google-services.json is added.
+        if (FirebaseApp.initializeApp(this) != null) {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                getSharedPreferences("push", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
+                sendCurrentFcmTokenToPage()
+            }
         }
     }
 
