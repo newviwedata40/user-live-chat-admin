@@ -696,6 +696,21 @@
 
       // Native Android wrapper dispatches the current FCM token to this page.
       let pendingNativeFcmToken = "";
+      let pendingNativeThreadId = "";
+      async function openNativePendingThread() {
+        if (!pendingNativeThreadId || !state.user) return;
+        const threadId = pendingNativeThreadId;
+        pendingNativeThreadId = "";
+        await loadHomeData(false);
+        if (getThreadById(threadId)) await openConversation(threadId);
+      }
+      window.addEventListener("open-chat-thread", (event) => {
+        const threadId = event && event.detail ? String(event.detail) : "";
+        if (!threadId) return;
+        pendingNativeThreadId = threadId;
+        if (state.user) openNativePendingThread();
+      });
+
       async function registerNativePushToken(token) {
         if (!token || !window.AndroidChat || typeof window.AndroidChat.getPlatform !== "function") return;
         pendingNativeFcmToken = token;
@@ -891,6 +906,7 @@
         }
         await loadHomeData(false);
         setupRealtimeAndPolling();
+        if (pendingNativeThreadId) await openNativePendingThread();
         return true;
       }
 
