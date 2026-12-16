@@ -318,13 +318,29 @@
     }
 
     .badge-unread {
-      background: #25d366;
-      color: #ffffff;
-      font-size: 11px;
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-weight: 700;
+      width: 10px;
+      height: 10px;
+      min-width: 10px;
+      padding: 0;
+      border-radius: 50%;
+      background: #ef233c;
+      box-shadow: 0 0 0 3px #fee2e2;
+      display: inline-block;
     }
+    .thread-delete-btn,.message-delete-btn {
+      border: 1px solid #fecaca;
+      background: #fff1f2;
+      color: #b91c1c;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font: 600 11px inherit;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .thread-delete-btn:active,.message-delete-btn:active { background:#fecaca; }
+    .thread-item { touch-action: pan-y; }
+    .message-delete-btn { margin-inline-start: 8px; padding: 2px 7px; }
 
     .thread-preview {
       font-size: 13px;
@@ -744,6 +760,8 @@
         blockedMap: new Map(), // user_id -> block row
         lastMessageByThread: new Map(), // thread_id -> { body, file_name, sender, created_at }
         unreadByThread: new Map(), // thread_id -> count
+        lastUserMessageByThread: new Map(),
+        readAtByThread: new Map(),
         activeThreadId: null,
         messages: [],
         selectedFile: null,
@@ -752,6 +770,28 @@
         isBusy: false,
         listenersBound: false
       };
+
+      const READ_STATE_KEY = "user_live_chat_admin_read_v1";
+      try {
+        const savedReadState = JSON.parse(localStorage.getItem(READ_STATE_KEY) || "{}");
+        for (const [threadId, timestamp] of Object.entries(savedReadState)) {
+          if (timestamp) state.readAtByThread.set(threadId, timestamp);
+        }
+      } catch (_) {}
+
+      function markThreadRead(threadId) {
+        if (!threadId) return;
+        const latestUserMessage = state.lastUserMessageByThread.get(threadId);
+        if (latestUserMessage && latestUserMessage.created_at) {
+          state.readAtByThread.set(threadId, latestUserMessage.created_at);
+          try {
+            const saved = {};
+            for (const [id, stamp] of state.readAtByThread.entries()) saved[id] = stamp;
+            localStorage.setItem(READ_STATE_KEY, JSON.stringify(saved));
+          } catch (_) {}
+        }
+        state.unreadByThread.set(threadId, 0);
+      }
 
       // DOM References
       const el = {
@@ -994,10 +1034,13 @@
           }
 
           state.lastMessageByThread.clear();
+          state.lastUserMessageByThread.clear();
           if (!recentMsgsRes.error && Array.isArray(recentMsgsRes.data)) {
             for (const m of recentMsgsRes.data) {
-              if (m && m.thread_id && !state.lastMessageByThread.has(m.thread_id)) {
-                state.lastMessageByThread.set(m.thread_id, m);
+              if (!m || !m.thread_id) continue;
+              if (!state.lastMessageByThread.has(m.thread_id)) state.lastMessageByThread.set(m.thread_id, m);
+              if (m.sender === "user" && !state.lastUserMessageByThread.has(m.thread_id)) {
+                state.lastUserMessageByThread.set(m.thread_id, m);
               }
             }
           }
@@ -1051,13 +1094,27 @@
             top.appendChild(bBadge);
           }
 
-          const unreadCount = t.id === state.activeThreadId ? 0 : (state.unreadByThread.get(t.id) || 0);
-          if (unreadCount > 0) {
+          const latestUserMessage = state.lastUserMessageByThread.get(t.id);
+          const readAt = state.readAtByThread.get(t.id);
+          const hasUnread = t.id !== state.activeThreadId && latestUserMessage &&
+            (!readAt || new Date(latestUserMessage.created_at).getTime() > new Date(readAt).getTime());
+          if (hasUnread) {
             const uBadge = document.createElement("span");
-            uBadge.className = "badge-unread ltr";
-            uBadge.textContent = String(unreadCount);
+            uBadge.className = "badge-unread";
+            uBadge.title = "نیا، ابھی نہ پڑھا گیا پیغام";
+            uBadge.setAttribute("aria-label", "نیا پیغام");
             top.appendChild(uBadge);
           }
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "thread-delete-btn";
+          deleteBtn.textContent = "حذف";
+          deleteBtn.title = "چیٹ حذف کریں";
+          deleteBtn.addEventListener("click", async (event) => {
+            event.stopPropagation();
+            await deleteThreadById(t.id);
+          });
 
           const lastMsg = state.lastMessageByThread.get(t.id);
           const previewEl = document.createElement("div");
@@ -1079,7 +1136,18 @@
 
           item.appendChild(main);
           item.appendChild(meta);
+          item.appendChild(deleteBtn);
 
+          let pressTimer = null;
+          item.addEventListener("touchstart", () => {
+            pressTimer = setTimeout(() => deleteThreadById(t.id), 650);
+          }, { passive: true });
+          item.addEventListener("touchend", () => { if (pressTimer) clearTimeout(pressTimer); pressTimer = null; });
+          item.addEventListener("touchmove", () => { if (pressTimer) clearTimeout(pressTimer); pressTimer = null; }, { passive: true });
+          item.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            deleteThreadById(t.id);
+          });
           item.addEventListener("click", () => {
             openConversation(t.id);
           });
@@ -1118,6 +1186,12 @@
 
         el.messagesArea.innerHTML = '<div class="empty-state">پیغامات لوڈ ہو رہے ہیں...</div>';
         await loadMessagesForThread(threadId);
+        if (state.activeThreadId === threadId) {
+          const latestUser = [...state.messages].reverse().find((m) => m.sender === "user");
+          if (latestUser) state.lastUserMessageByThread.set(threadId, latestUser);
+          markThreadRead(threadId);
+          renderThreadList();
+        }
       }
 
       async function getSignedUrlSafe(filePath) {
@@ -1259,6 +1333,19 @@
             meta.appendChild(statusSpan);
           }
 
+          if (!m._localOnly && m.id) {
+            const deleteMsgBtn = document.createElement("button");
+            deleteMsgBtn.type = "button";
+            deleteMsgBtn.className = "message-delete-btn";
+            deleteMsgBtn.textContent = "حذف";
+            deleteMsgBtn.title = "صرف یہ پیغام حذف کریں";
+            deleteMsgBtn.addEventListener("click", async (event) => {
+              event.stopPropagation();
+              await deleteSingleMessage(m);
+            });
+            meta.appendChild(deleteMsgBtn);
+          }
+
           bubble.appendChild(meta);
           row.appendChild(bubble);
           frag.appendChild(row);
@@ -1267,6 +1354,28 @@
         el.messagesArea.innerHTML = "";
         el.messagesArea.appendChild(frag);
         el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+      }
+
+      async function deleteSingleMessage(message) {
+        if (!message || !message.id || message._localOnly) return;
+        if (!window.confirm("کیا آپ صرف یہ ایک پیغام حذف کرنا چاہتے ہیں؟ باقی چیٹ محفوظ رہے گی۔")) return;
+        try {
+          if (message.file_path) {
+            const { error: storageError } = await sb.storage.from(BUCKET_NAME).remove([message.file_path]);
+            if (storageError) throw new Error("منسلک فائل حذف نہیں ہو سکی: " + storageError.message);
+          }
+          const { error } = await sb.from("chat_messages").delete().eq("id", message.id).eq("thread_id", message.thread_id);
+          if (error) throw new Error("پیغام حذف نہیں ہو سکا: " + error.message);
+          state.messages = state.messages.filter((m) => String(m.id) !== String(message.id));
+          if (state.lastMessageByThread.get(message.thread_id)?.id === message.id) {
+            state.lastMessageByThread.delete(message.thread_id);
+          }
+          await renderMessages();
+          await loadHomeData(true);
+          setBanner(el.chatBanner, "ok", "یہ پیغام حذف ہو گیا ہے۔ باقی پیغامات محفوظ ہیں۔");
+        } catch (err) {
+          setBanner(el.chatBanner, "error", err && err.message ? err.message : "پیغام حذف نہیں ہو سکا۔");
+        }
       }
 
       function clearPendingFile() {
@@ -1511,18 +1620,16 @@
         }
       }
 
-      async function handleDeleteChat() {
-        const thread = getThreadById(state.activeThreadId);
+      async function deleteThreadById(threadId) {
+        const thread = getThreadById(threadId);
         if (!thread) return;
-
-        const confirmed = window.confirm(
-          "کیا آپ واقعی اس چیٹ اور اس کی تمام منسلک فائلوں کو ہمیشہ کے لیے حذف کرنا چاہتے ہیں؟"
-        );
+        const confirmed = window.confirm("کیا آپ واقعی اس نمبر کی پوری چیٹ اور تمام منسلک فائلیں ہمیشہ کے لیے حذف کرنا چاہتے ہیں؟");
         if (!confirmed) return;
-
-        el.deleteChatBtn.disabled = true;
-        setBanner(el.chatBanner, "warn", "فائلیں اور چیٹ حذف کی جا رہی ہیں...");
-
+        const fromChat = state.activeThreadId === threadId;
+        if (fromChat) {
+          el.deleteChatBtn.disabled = true;
+          setBanner(el.chatBanner, "warn", "فائلیں اور چیٹ حذف کی جا رہی ہیں...");
+        }
         try {
           if (thread.user_id && thread.id) {
             const threadFolder = `${thread.user_id}/${thread.id}`;
@@ -1540,19 +1647,31 @@
 
           state.threads = state.threads.filter((t) => t.id !== thread.id);
           state.lastMessageByThread.delete(thread.id);
+          state.lastUserMessageByThread.delete(thread.id);
+          state.readAtByThread.delete(thread.id);
           state.unreadByThread.delete(thread.id);
-          state.activeThreadId = null;
-          state.messages = [];
-
+          try {
+            const saved = {};
+            for (const [id, stamp] of state.readAtByThread.entries()) saved[id] = stamp;
+            localStorage.setItem(READ_STATE_KEY, JSON.stringify(saved));
+          } catch (_) {}
+          if (fromChat) {
+            state.activeThreadId = null;
+            state.messages = [];
+            showScreen("home", false);
+          }
           el.totalChatsCount.textContent = String(state.threads.length);
           renderThreadList();
-          showScreen("home", false);
-          setBanner(el.homeBanner, "ok", "چیٹ اور اس کی فائلیں کامیابی سے حذف ہو گئیں۔");
+          setBanner(fromChat ? el.homeBanner : el.homeBanner, "ok", "چیٹ اور اس کی فائلیں کامیابی سے حذف ہو گئیں۔");
         } catch (err) {
-          setBanner(el.chatBanner, "error", err && err.message ? err.message : "چیٹ حذف نہیں ہو سکی۔");
+          setBanner(fromChat ? el.chatBanner : el.homeBanner, "error", err && err.message ? err.message : "چیٹ حذف نہیں ہو سکی۔");
         } finally {
-          el.deleteChatBtn.disabled = false;
+          if (fromChat) el.deleteChatBtn.disabled = false;
         }
+      }
+
+      async function handleDeleteChat() {
+        await deleteThreadById(state.activeThreadId);
       }
 
       function cleanupRealtimeAndPolling() {
@@ -1590,6 +1709,7 @@
                 if (!newMsg) return;
 
                 state.lastMessageByThread.set(newMsg.thread_id, newMsg);
+                if (newMsg.sender === "user") state.lastUserMessageByThread.set(newMsg.thread_id, newMsg);
 
                 if (state.activeThreadId && String(newMsg.thread_id) === String(state.activeThreadId)) {
                   const exists = state.messages.some((m) => String(m.id) === String(newMsg.id));
@@ -1600,6 +1720,7 @@
                     state.messages.push(newMsg);
                     await renderMessages();
                   }
+                  if (newMsg.sender === "user") markThreadRead(newMsg.thread_id);
                 } else if (newMsg.sender === "user") {
                   const prevCount = state.unreadByThread.get(newMsg.thread_id) || 0;
                   state.unreadByThread.set(newMsg.thread_id, prevCount + 1);
