@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "122086002857",
+    "firebase_url": "https://user-live-chat-web-default-rtdb.firebaseio.com",
+    "project_id": "user-live-chat-web",
+    "storage_bucket": "user-live-chat-web.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:122086002857:android:f7fcb7d6f09e6b0858d9b8",
+        "android_client_info": {
+          "package_name": "com.newviwedata40.userlivechatadmin"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyBw_rJ1fmfH3HCL9-ewiy1pjCzKF8Dht6E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
