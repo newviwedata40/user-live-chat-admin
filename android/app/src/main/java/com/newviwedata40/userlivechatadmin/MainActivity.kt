@@ -48,7 +48,8 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(NativeBridge(), "AndroidChat")
         setContentView(webView)
         webView.loadUrl(adminUrl)
-        createNotificationChannel()\n        askNotificationPermission()
+        createNotificationChannel()
+        askNotificationPermission()
         // Firebase Messaging becomes available after google-services.json is added.
         if (FirebaseApp.initializeApp(this) != null) {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
