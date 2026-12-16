@@ -14,7 +14,7 @@ android {
     defaultConfig {
         applicationId = "com.newviwedata40.userlivechatadmin"
         minSdk = 23
-        targetSdk = 35
+        targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
     }
