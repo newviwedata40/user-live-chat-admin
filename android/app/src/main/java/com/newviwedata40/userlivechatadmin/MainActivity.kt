@@ -46,6 +46,15 @@ class MainActivity : Activity() {
                 sendCurrentFcmTokenToPage()
             }
         }
+        val initialThreadId = intent?.getStringExtra("thread_id")
+        if (!initialThreadId.isNullOrBlank()) {
+            webView.post {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
+                        org.json.JSONObject.quote(initialThreadId) + "}));", null
+                )
+            }
+        }
     }
 
     private fun askNotificationPermission() {
