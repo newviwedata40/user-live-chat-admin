@@ -1266,10 +1266,23 @@
         }
 
         const frag = document.createDocumentFragment();
+        const existingRows = new Map();
+        el.messagesArea.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
+          existingRows.set(node.dataset.messageId, node);
+        });
+        const wasNearBottom = el.messagesArea.scrollHeight - el.messagesArea.scrollTop - el.messagesArea.clientHeight < 90;
+        const previousScrollTop = el.messagesArea.scrollTop;
         for (const m of state.messages) {
+          const messageId = m.id ? String(m.id) : "";
+          if (messageId && existingRows.has(messageId)) {
+            frag.appendChild(existingRows.get(messageId));
+            existingRows.delete(messageId);
+            continue;
+          }
           const senderSide = m.sender === "admin" ? "admin" : "user";
           const row = document.createElement("div");
           row.className = "msg-row " + senderSide;
+          if (messageId) row.dataset.messageId = messageId;
 
           const bubble = document.createElement("div");
           bubble.className = "bubble";
@@ -1360,9 +1373,13 @@
           frag.appendChild(row);
         }
 
-        el.messagesArea.innerHTML = "";
-        el.messagesArea.appendChild(frag);
-        el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+        // Reuse unchanged message DOM nodes so loaded images and attachments do not restart.
+        el.messagesArea.replaceChildren(frag);
+        if (wasNearBottom) {
+          el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+        } else {
+          el.messagesArea.scrollTop = previousScrollTop;
+        }
       }
 
       async function deleteSingleMessage(message) {
@@ -1758,14 +1775,15 @@
           el.syncStatus.textContent = "پولنگ فعال";
         }
 
-        // Reliable polling fallback every 5 seconds
+        // Low-frequency safety sync. Realtime delivers new messages immediately;
+        // the DOM reconciliation above preserves existing image elements and scroll position.
         state.pollTimer = setInterval(async () => {
           if (!state.user || document.hidden) return;
           await loadHomeData(true);
           if (state.activeThreadId) {
             await loadMessagesForThread(state.activeThreadId, true);
           }
-        }, 5000);
+        }, 30000);
       }
 
       function bindEvents() {
