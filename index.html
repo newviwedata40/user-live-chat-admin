@@ -1,261 +1,1668 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101b34">
-<title>User Live Chat | ایڈمن ڈیش بورڈ</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{--navy:#101b34;--navy2:#1b2b4b;--blue:#3867e8;--blue2:#edf2ff;--bg:#f3f6fb;--line:#e6ebf3;--text:#1b2740;--muted:#758198;--green:#13865b;--red:#cf3d4b;--shadow:0 12px 32px rgba(24,42,76,.07)}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Nastaliq Urdu",Arial,sans-serif}button,input,textarea{font:inherit}button{border:0;cursor:pointer;border-radius:11px;padding:10px 15px;background:var(--blue);color:white;font-weight:650;transition:.15s}button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:not-allowed}.btn-light{background:var(--blue2);color:#2449a5}.btn-danger{background:#fff0f1;color:#b42332}.btn-dark{background:var(--navy2);color:white}.hidden{display:none!important}
-.topbar{background:linear-gradient(115deg,var(--navy),#1e3765);color:white;padding:14px max(16px,calc((100vw - 1440px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 5px 22px #14213a20}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:13px;background:#ffffff1b;display:grid;place-items:center;font-size:22px}.brand strong{display:block;font-size:17px}.brand small{color:#c6d2e9;font-size:11px}.top-actions{display:flex;align-items:center;gap:9px}.admin-pill{font-size:12px;color:#d8e4ff;background:#ffffff16;border:1px solid #ffffff25;padding:7px 11px;border-radius:30px}
-main{max-width:1440px;margin:22px auto;padding:0 18px 30px}.login-wrap{max-width:430px;margin:8vh auto}.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.login-panel{padding:27px}.login-panel h1{margin:0 0 7px;font-size:24px}.subtle{color:var(--muted);font-size:13px;line-height:1.8}.field-label{display:block;font-weight:650;font-size:13px;margin:15px 0 6px}.field{width:100%;border:1px solid #dce3ed;border-radius:11px;padding:12px 13px;background:#fff;color:var(--text);outline:none}.field:focus,textarea:focus{border-color:#8ca8f7;box-shadow:0 0 0 3px #3867e818}.login-panel .field{margin-bottom:3px}.login-panel button{width:100%;margin-top:17px;padding:12px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:16px}.stat{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:25px;font-weight:800;line-height:1.3}.stat-icon{width:42px;height:42px;border-radius:13px;background:var(--blue2);color:var(--blue);display:grid;place-items:center;font-size:20px}
-.workspace{display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px}.sidebar,.conversation{height:calc(100dvh - 245px);min-height:500px;display:flex;flex-direction:column;overflow:hidden}.side-head{padding:17px;border-bottom:1px solid var(--line)}.section-title{font-weight:800;font-size:16px}.searchbox{position:relative;margin-top:12px}.searchbox input{padding-right:38px}.searchbox span{position:absolute;right:12px;top:10px;color:var(--muted)}.side-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}.counter{font-size:12px;color:var(--muted)}.thread-list{overflow:auto;padding:5px 9px 12px}.thread{padding:13px 12px;border-bottom:1px solid #f0f2f6;cursor:pointer;border-radius:12px;transition:.12s}.thread:hover{background:#f7f9fd}.thread.active{background:var(--blue2);border-color:transparent}.thread-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.thread-name{font-weight:750;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thread-time{font-size:10px;color:var(--muted);white-space:nowrap}.thread-sub{font-size:11px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thread-badge{font-size:10px;color:#9b4c14;background:#fff4e8;border-radius:20px;padding:3px 7px}
-.conversation-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.person{display:flex;align-items:center;gap:11px;min-width:0}.avatar{width:42px;height:42px;flex:none;border-radius:14px;background:#eaf0ff;color:#315bd0;display:grid;place-items:center;font-weight:800}.person-title{font-weight:800;overflow-wrap:anywhere}.person-meta{font-size:11px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.head-actions{display:flex;gap:7px;flex-wrap:wrap}.head-actions button{font-size:12px;padding:8px 11px}
-.messages{flex:1;overflow:auto;padding:20px;background:linear-gradient(#fbfcfe,#f8faff);display:flex;flex-direction:column;gap:11px}.empty{margin:auto;text-align:center;color:var(--muted);font-size:13px;line-height:2}.empty-icon{font-size:35px;margin-bottom:8px}.msg-row{display:flex;flex-direction:column;max-width:min(78%,680px);align-self:flex-start}.msg-row.admin{align-self:flex-end}.msg{border:1px solid #e9edf4;background:white;padding:11px 13px;border-radius:15px 15px 15px 4px;box-shadow:0 3px 9px #172b4d08;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.8;font-size:14px}.admin .msg{background:#eaf0ff;border-color:#dce6ff;border-radius:15px 15px 4px 15px}.msg-meta{font-size:10px;color:var(--muted);margin:4px 5px 0}.admin .msg-meta{text-align:left}.file-link{display:inline-flex;align-items:center;gap:7px;margin-top:7px;color:#2857c8;text-decoration:none;background:#f4f7ff;border:1px solid #e2eaff;padding:8px 10px;border-radius:9px;font-size:12px;overflow-wrap:anywhere}.file-link:hover{text-decoration:underline}
-.composer{border-top:1px solid var(--line);background:white;padding:13px 16px}.composer textarea{width:100%;min-height:65px;max-height:180px;resize:vertical;padding:11px 13px;border:1px solid #dce3ed;border-radius:12px;outline:none}.compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:9px}.compose-left,.compose-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.file-label{position:relative;display:inline-flex;align-items:center;gap:7px;padding:10px 13px;border-radius:10px;background:#f0f3f9;color:#34415c;font-size:13px;font-weight:700;cursor:pointer;min-height:42px}.file-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.back-mobile{display:none}.file-name{font-size:11px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status{font-size:12px;color:var(--muted);padding-top:7px;min-height:23px}.status.error{color:var(--red)}.status.ok{color:var(--green)}.notice{padding:10px 12px;border-radius:10px;background:#f4f7fc;color:#5e6c83;font-size:11px;line-height:1.8;margin-top:10px}
-@media(max-width:850px){main{padding:0 11px;margin:13px auto}.stats{gap:8px}.stat{padding:12px}.workspace{grid-template-columns:1fr}.sidebar{height:30dvh;min-height:190px}.conversation{height:57dvh;min-height:390px}.topbar{padding:11px 13px}.admin-pill{display:none}}
-@media(max-width:520px){body{overflow:hidden}.topbar{height:58px}.top-actions button{padding:8px 10px}main{height:calc(100dvh - 58px);margin:0 auto;padding:9px 9px 12px;overflow:hidden}#app{height:100%;display:flex;flex-direction:column}.stats{display:none}.workspace{display:block;flex:1;min-height:0}.sidebar{height:100%;min-height:0}.conversation{display:none;height:100%;min-height:0}.chat-open .sidebar{display:none}.chat-open .conversation{display:flex}.back-mobile{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:8px 10px}.conversation-head{gap:8px;flex-wrap:nowrap}.conversation-head .person{flex:1}.head-actions{width:auto;flex:none}.head-actions button{flex:initial}.composer textarea{min-height:54px;max-height:110px}.compose-bottom{align-items:center}.compose-left{width:auto}.compose-right{width:auto}.compose-right button{flex:initial}.file-label{min-height:42px}.brand strong{font-size:14px}.brand small{font-size:10px}.brand-mark{width:37px;height:37px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{padding:10px 8px;align-items:flex-start}.stat-value{font-size:20px}.stat-label{font-size:10px}.stat-icon{width:30px;height:30px;font-size:15px;border-radius:9px}.sidebar{height:27dvh;min-height:175px}.conversation{height:59dvh;min-height:390px}.conversation-head{padding:11px}.head-actions{width:100%}.head-actions button{flex:1}.messages{padding:13px 10px}.msg-row{max-width:90%}.composer{padding:10px}.compose-bottom{align-items:stretch}.compose-left,.compose-right{width:100%}.compose-right button{flex:1}.file-name{max-width:130px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#075e54" />
+  <title>User Live Chat — Mobile Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --wa-primary: #075e54;
+      --wa-primary-dark: #05463e;
+      --wa-teal: #128c7e;
+      --wa-light-green: #d9fdd3;
+      --wa-bg: #efeae2;
+      --wa-surface: #ffffff;
+      --wa-muted: #f0f2f5;
+      --wa-text: #111b21;
+      --wa-subtext: #667781;
+      --wa-border: #e9edef;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+      --ok: #166534;
+      --ok-bg: #f0fdf4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--wa-bg);
+      color: var(--wa-text);
+      font-family: "Noto Nastaliq Urdu", "Inter", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--wa-surface);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      background: var(--wa-surface);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: var(--wa-primary);
+      color: #ffffff;
+      padding: calc(10px + var(--safe-top)) 14px 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 58px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.14);
+      z-index: 10;
+    }
+
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .topbar-sub {
+      font-size: 12px;
+      opacity: 0.9;
+      line-height: 1.3;
+    }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.14);
+      border: none;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 38px;
+    }
+
+    .icon-btn:active {
+      background: rgba(255,255,255,0.28);
+    }
+
+    /* Banner / Status Alerts */
+    .banner {
+      padding: 8px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .banner.show {
+      display: flex;
+    }
+
+    .banner.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-bottom: 1px solid #fecaca;
+    }
+
+    .banner.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-bottom: 1px solid #fde68a;
+    }
+
+    .banner.ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-bottom: 1px solid #bbf7d0;
+    }
+
+    /* Login Screen */
+    .login-wrap {
+      padding: 24px 18px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--wa-surface);
+      border: 1px solid var(--wa-border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--wa-text);
+    }
+
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--wa-text);
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--wa-teal);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--wa-teal);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      min-height: 46px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Stats & Search on Home Screen */
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--wa-muted);
+      border-bottom: 1px solid var(--wa-border);
+      flex-shrink: 0;
+    }
+
+    .stat-box {
+      background: var(--wa-surface);
+      border: 1px solid var(--wa-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--wa-subtext);
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--wa-primary);
+    }
+
+    .search-box {
+      padding: 8px 14px;
+      background: var(--wa-surface);
+      border-bottom: 1px solid var(--wa-border);
+      flex-shrink: 0;
+    }
+
+    .thread-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .thread-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--wa-border);
+      cursor: pointer;
+      background: var(--wa-surface);
+    }
+
+    .thread-item:active {
+      background: var(--wa-muted);
+    }
+
+    .thread-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .thread-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .thread-phone {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--wa-text);
+    }
+
+    .badge-blocked {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge-unread {
+      background: #25d366;
+      color: #ffffff;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .thread-preview {
+      font-size: 13px;
+      color: var(--wa-subtext);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .thread-meta {
+      text-align: left;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--wa-subtext);
+    }
+
+    /* Chat Screen */
+    .chat-actions-bar {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--wa-border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .action-chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--wa-text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .action-chip.danger {
+      border-color: #fca5a5;
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      background-color: var(--wa-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+    }
+
+    /* In RTL: user on one side, admin on opposite side */
+    .msg-row.user {
+      align-self: flex-start;
+    }
+
+    .msg-row.admin {
+      align-self: flex-end;
+    }
+
+    .bubble {
+      padding: 8px 12px;
+      border-radius: 12px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.08);
+      word-break: break-word;
+    }
+
+    .msg-row.user .bubble {
+      background: var(--wa-surface);
+      border-top-right-radius: 3px;
+    }
+
+    .msg-row.admin .bubble {
+      background: var(--wa-light-green);
+      border-top-left-radius: 3px;
+    }
+
+    .msg-body {
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--wa-subtext);
+    }
+
+    .msg-status.failed {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .attach-box {
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.04);
+      font-size: 12px;
+    }
+
+    .attach-box img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 6px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .attach-link {
+      color: var(--wa-primary);
+      font-weight: 700;
+      text-decoration: underline;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    /* Pending File & Composer */
+    .pending-file-bar {
+      display: none;
+      padding: 8px 12px;
+      background: #f1f5f9;
+      border-top: 1px solid var(--wa-border);
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pending-file-bar.show {
+      display: flex;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .progress-wrap.show {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--wa-teal);
+      transition: width 0.2s ease;
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 8px 10px calc(8px + var(--safe-bottom)) 10px;
+      background: var(--wa-muted);
+      border-top: 1px solid var(--wa-border);
+      flex-shrink: 0;
+    }
+
+    .composer textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      max-height: 110px;
+      min-height: 42px;
+      background: #fff;
+      color: var(--wa-text);
+    }
+
+    .composer textarea:focus {
+      outline: none;
+      border-color: var(--wa-teal);
+    }
+
+    .send-btn {
+      background: var(--wa-teal);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .attach-btn {
+      background: #fff;
+      color: var(--wa-text);
+      border: 1px solid #cbd5e1;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--wa-subtext);
+      padding: 36px 16px;
+      font-size: 14px;
+    }
+  </style>
 </head>
 <body>
-<header class="topbar">
- <div class="brand"><div class="brand-mark">✉</div><div><strong>User Live Chat</strong><small>محفوظ ایڈمن مینجمنٹ سسٹم</small></div></div>
- <div class="top-actions"><span class="admin-pill">● ایڈمن سیشن</span><button id="logout" class="btn-light hidden">لاگ آؤٹ</button></div>
-</header>
-<main>
- <section id="login" class="login-wrap">
-  <div class="panel login-panel">
-   <div class="brand-mark" style="background:#edf2ff;color:#3867e8;margin-bottom:16px">🔐</div>
-   <h1>ایڈمن لاگ اِن</h1><p class="subtle">اپنے مجاز ایڈمن اکاؤنٹ سے سائن اِن کریں۔ یہ ڈیش بورڈ صرف ایڈمن کے لیے ہے۔</p>
-   <label class="field-label" for="email">ای میل ایڈریس</label><input id="email" class="field" type="email" autocomplete="username" value="fahadwaran63410@gmail.com">
-   <label class="field-label" for="password">پاس ورڈ</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="اپنا پاس ورڈ درج کریں">
-   <button id="loginBtn">محفوظ لاگ اِن کریں</button><div id="loginStatus" class="status" role="status"></div>
-   <div class="notice">آپ کا پاس ورڈ اس صفحے میں محفوظ نہیں کیا جاتا۔ لاگ اِن کے لیے Supabase کا محفوظ تصدیقی نظام استعمال ہوتا ہے۔</div>
+  <div class="app-shell">
+    <!-- LOGIN SCREEN -->
+    <section id="loginScreen" class="screen active">
+      <div class="topbar">
+        <div>
+          <h1 class="topbar-title">User Live Chat</h1>
+          <div class="topbar-sub">ایڈمن لاگ ان</div>
+        </div>
+      </div>
+      <div id="loginBanner" class="banner"></div>
+      <div class="login-wrap">
+        <div class="card">
+          <h2 style="margin:0 0 8px 0; font-size:18px;">ایڈمن اکاؤنٹ میں داخل ہوں</h2>
+          <p style="margin:0 0 16px 0; font-size:13px; color:var(--wa-subtext);">
+            صرف مجاز ایڈمن ای میل سے لاگ ان کریں۔
+          </p>
+          <form id="loginForm">
+            <div class="field">
+              <label for="loginEmail">ای میل</label>
+              <input id="loginEmail" class="input ltr" type="email" autocomplete="email" required placeholder="admin@example.com" />
+            </div>
+            <div class="field">
+              <label for="loginPassword">پاس ورڈ</label>
+              <input id="loginPassword" class="input ltr" type="password" autocomplete="current-password" required placeholder="••••••••" />
+            </div>
+            <button id="loginBtn" type="submit" class="btn-primary">لاگ ان کریں</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOME / THREAD LIST SCREEN -->
+    <section id="homeScreen" class="screen">
+      <div class="topbar">
+        <div>
+          <h1 class="topbar-title">User Live Chat</h1>
+          <div id="syncStatus" class="topbar-sub">کنیکٹ ہو رہا ہے...</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="refreshBtn" type="button" class="icon-btn">تازہ کریں</button>
+          <button id="logoutBtn" type="button" class="icon-btn">لاگ آؤٹ</button>
+        </div>
+      </div>
+      <div id="homeBanner" class="banner"></div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">کل چیٹس</span>
+          <span id="totalChatsCount" class="stat-val ltr">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">بلاک شدہ صارفین</span>
+          <span id="blockedUsersCount" class="stat-val ltr">0</span>
+        </div>
+      </div>
+      <div class="search-box">
+        <input id="searchInput" type="search" class="input ltr" placeholder="فون نمبر تلاش کریں..." />
+      </div>
+      <div id="threadList" class="thread-list">
+        <div class="empty-state">چیٹس لوڈ ہو رہی ہیں...</div>
+      </div>
+    </section>
+
+    <!-- CONVERSATION SCREEN -->
+    <section id="chatScreen" class="screen">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <button id="backToListBtn" type="button" class="icon-btn" aria-label="واپس">← واپس</button>
+          <div style="min-width:0;">
+            <div id="chatHeaderPhone" class="topbar-title ltr" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">—</div>
+            <div id="chatHeaderStatus" class="topbar-sub">چیٹ</div>
+          </div>
+        </div>
+      </div>
+      <div id="chatBanner" class="banner"></div>
+      <div class="chat-actions-bar">
+        <button id="toggleBlockBtn" type="button" class="action-chip">صارف بلاک کریں</button>
+        <button id="deleteChatBtn" type="button" class="action-chip danger">چیٹ اور فائلیں حذف کریں</button>
+      </div>
+      <div id="messagesArea" class="messages-area">
+        <div class="empty-state">پیغامات لوڈ ہو رہے ہیں...</div>
+      </div>
+      <div id="pendingFileBar" class="pending-file-bar">
+        <div style="flex:1; min-width:0;">
+          <div id="pendingFileName" class="ltr" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+          <div id="pendingFileSize" class="ltr" style="color:var(--wa-subtext); font-size:11px;"></div>
+          <div id="uploadProgressWrap" class="progress-wrap">
+            <div id="uploadProgressFill" class="progress-fill"></div>
+          </div>
+        </div>
+        <button id="clearFileBtn" type="button" class="action-chip">ہٹائیں</button>
+      </div>
+      <form id="composerForm" class="composer">
+        <input id="fileInput" type="file" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.apk,application/vnd.android.package-archive" />
+        <button id="attachBtn" type="button" class="attach-btn" title="فائل منسلک کریں" aria-label="فائل منسلک کریں">+</button>
+        <textarea id="messageInput" rows="1" placeholder="پیغام لکھیں..."></textarea>
+        <button id="sendBtn" type="submit" class="send-btn">بھیجیں</button>
+      </form>
+    </section>
   </div>
- </section>
- <section id="app" class="hidden">
-  <div class="stats">
-   <div class="panel stat"><div><div class="stat-label">کل چیٹس</div><div id="totalCount" class="stat-value">0</div></div><div class="stat-icon">▤</div></div>
-   <div class="panel stat"><div><div class="stat-label">بلاک صارفین</div><div id="blockedCount" class="stat-value">0</div></div><div class="stat-icon">⊘</div></div>
-   <div class="panel stat"><div><div class="stat-label">اس وقت منتخب چیٹ</div><div id="activeCount" class="stat-value">—</div></div><div class="stat-icon">☏</div></div>
-  </div>
-  <div class="workspace">
-   <aside class="panel sidebar">
-    <div class="side-head"><div class="section-title">صارفین کی چیٹس</div><div class="searchbox"><span>⌕</span><input id="search" class="field" placeholder="فون نمبر یا صارف ID تلاش کریں"></div>
-     <div class="side-tools"><span id="count" class="counter">0 چیٹس</span><button id="refresh" class="btn-light">↻ ریفریش</button></div>
-    </div>
-    <div id="threadList" class="thread-list"><div class="empty">چیٹس لوڈ ہو رہی ہیں…</div></div>
-   </aside>
-   <section class="panel conversation">
-    <div class="conversation-head">
-     <button id="backToChats" class="btn-light back-mobile" type="button">‹ واپس</button>
-     <div class="person"><div id="avatar" class="avatar">؟</div><div><div id="chatTitle" class="person-title">چیٹ منتخب کریں</div><div id="chatMeta" class="person-meta">صارف کی گفتگو یہاں ظاہر ہوگی</div></div></div>
-     <div class="head-actions"><button id="blockBtn" class="btn-light hidden">بلاک کریں</button><button id="deleteBtn" class="btn-danger hidden">چیٹ حذف کریں</button></div>
-    </div>
-    <div id="messages" class="messages"><div class="empty"><div class="empty-icon">💬</div>بائیں طرف سے کسی صارف کی چیٹ منتخب کریں۔</div></div>
-    <div class="composer">
-     <textarea id="reply" placeholder="اپنا جواب یہاں لکھیں…" disabled></textarea>
-     <div class="compose-bottom">
-      <div class="compose-left"><label class="file-label">＋ فائل منسلک کریں<input id="file" type="file" disabled></label><span id="fileName" class="file-name"></span></div>
-      <div class="compose-right"><button id="sendBtn" disabled>پیغام بھیجیں　➤</button></div>
-     </div>
-     <div id="appStatus" class="status" role="status">سسٹم تیار ہے۔</div>
-    </div>
-   </section>
-  </div>
- </section>
-</main>
-<script>
-"use strict";
-const SUPABASE_URL="https://yuerxszhnagcsxnclval.supabase.co";
-const SUPABASE_KEY="sb_publishable_Sq-4ykp5XRQr2tbrUcFphA_QEL_xFm2";
-const ADMIN_EMAIL="fahadwaran63410@gmail.com";
-const BUCKET="user-chat-attachments";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=id=>document.getElementById(id);
-let threads=[],selected=null,blocked=false,channel=null,messageIds=new Set(),busy=false,lastMessageAt=null,pollTimer=null;
-const fmt=value=>value?new Date(value).toLocaleString("ur-PK",{dateStyle:"medium",timeStyle:"short"}):"وقت نامعلوم";
-function setStatus(id,message,type=""){const el=$(id);el.textContent=message;el.className="status"+(type?" "+type:"")}
-function safeError(error){return error?.message||"نامعلوم خرابی پیش آئی۔"}
-async function verifyAdmin(){const {data,error}=await db.auth.getUser();return !error&&data.user?.email?.toLowerCase()===ADMIN_EMAIL}
-async function login(){
- const email=$("email").value.trim().toLowerCase(),password=$("password").value;
- if(!email||!password){setStatus("loginStatus","ای میل اور پاس ورڈ درج کریں۔","error");return}
- $("loginBtn").disabled=true;setStatus("loginStatus","اکاؤنٹ کی تصدیق ہو رہی ہے…");
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
-  if(data.user?.email?.toLowerCase()!==ADMIN_EMAIL){await db.auth.signOut();throw Error("یہ اکاؤنٹ مجاز ایڈمن اکاؤنٹ نہیں ہے۔")}
-  $("password").value="";await start();
- }catch(e){setStatus("loginStatus","لاگ اِن ناکام: "+safeError(e),"error")}
- finally{$("loginBtn").disabled=false}
-}
-async function start(){
- if(!await verifyAdmin()){await db.auth.signOut();return}
- $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");
- setStatus("appStatus","چیٹس لوڈ ہو رہی ہیں…");await loadThreads();await loadBlockedCount();listen();if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(pollNewMessages,5000);
-}
-async function loadThreads(){
- const {data,error}=await db.from("chat_threads").select("id,user_id,phone,created_at,last_activity_at").order("last_activity_at",{ascending:false}).limit(500);
- if(error){setStatus("appStatus","چیٹس لوڈ نہیں ہو سکیں: "+safeError(error),"error");return}
- threads=data||[];renderThreads();$("totalCount").textContent=threads.length.toLocaleString("ur-PK");
-}
-async function loadBlockedCount(){
- const {count,error}=await db.from("chat_blocks").select("user_id",{count:"exact",head:true});
- if(!error)$("blockedCount").textContent=(count||0).toLocaleString("ur-PK");
-}
-function renderThreads(){
- const q=$("search").value.toLowerCase().trim(),box=$("threadList");box.innerHTML="";
- const list=threads.filter(t=>(t.phone||"").toLowerCase().includes(q)||t.user_id.toLowerCase().includes(q));
- $("count").textContent=list.length.toLocaleString("ur-PK")+" چیٹس";
- if(!list.length){const e=document.createElement("div");e.className="empty";e.textContent=q?"اس تلاش سے کوئی چیٹ نہیں ملی۔":"ابھی کوئی چیٹ موجود نہیں۔";box.append(e);return}
- for(const t of list){
-  const e=document.createElement("div");e.className="thread"+(selected?.id===t.id?" active":"");
-  const top=document.createElement("div");top.className="thread-top";
-  const name=document.createElement("div");name.className="thread-name";name.textContent=t.phone||"فون نمبر درج نہیں";
-  const time=document.createElement("span");time.className="thread-time";time.textContent=t.last_activity_at?new Date(t.last_activity_at).toLocaleDateString("ur-PK"):"";
-  const sub=document.createElement("div");sub.className="thread-sub";sub.textContent="ID: "+t.user_id;
-  top.append(name,time);e.append(top,sub);e.onclick=()=>choose(t);box.append(e);
- }
-}
-async function choose(thread){
- selected=thread;document.body.classList.add("chat-open");blocked=false;messageIds.clear();renderThreads();
- $("chatTitle").textContent=thread.phone||"صارف کی چیٹ";$("avatar").textContent=(thread.phone||"U").slice(0,1);
- $("chatMeta").textContent="صارف ID: "+thread.user_id+" • آخری سرگرمی: "+fmt(thread.last_activity_at);
- $("activeCount").textContent="1";$("blockBtn").classList.remove("hidden");$("deleteBtn").classList.remove("hidden");
- $("reply").disabled=false;$("sendBtn").disabled=false;$("file").disabled=false;
- $("messages").innerHTML='<div class="empty">پیغامات لوڈ ہو رہے ہیں…</div>';
- await Promise.all([blockState(),loadMessages()]);
-}
-async function blockState(){
- const {data,error}=await db.from("chat_blocks").select("user_id").eq("user_id",selected.user_id).maybeSingle();
- if(error){setStatus("appStatus","بلاک اسٹیٹس معلوم نہیں ہو سکا: "+safeError(error),"error");return}
- blocked=!!data;$("blockBtn").textContent=blocked?"اَن بلاک کریں":"صارف بلاک کریں";$("blockBtn").className=blocked?"btn-dark":"btn-light";
-}
-async function loadMessages(){
- if(!selected)return;const threadId=selected.id;
- const {data,error}=await db.from("chat_messages").select("id,thread_id,sender,body,file_path,file_name,created_at").eq("thread_id",threadId).order("created_at",{ascending:true}).limit(500);
- if(error){setStatus("appStatus","پیغامات لوڈ نہیں ہوئے: "+safeError(error),"error");return}
- if(selected?.id!==threadId)return;
- const box=$("messages");box.innerHTML="";messageIds.clear();lastMessageAt=null;
- if(!data?.length){box.innerHTML='<div class="empty"><div class="empty-icon">✉</div>یہ گفتگو ابھی خالی ہے۔<br>آپ یہاں سے پہلا جواب بھیج سکتے ہیں۔</div>';return}
- for(const message of data){await showMessage(message)}
- box.scrollTop=box.scrollHeight;setStatus("appStatus","گفتگو تازہ ہے۔","ok");
-}
-async function showMessage(m){
- if(!selected||m.thread_id!==selected.id||messageIds.has(m.id))return;
- messageIds.add(m.id);if(m.created_at&&(!lastMessageAt||m.created_at>lastMessageAt))lastMessageAt=m.created_at;
- const row=document.createElement("div");row.className="msg-row"+(m.sender==="admin"?" admin":"");
- const bubble=document.createElement("div");bubble.className="msg";
- if(m.body)bubble.textContent=m.body;
- if(m.file_path){
-  const link=document.createElement("a");link.className="file-link";link.textContent="📎 "+(m.file_name||"منسلک فائل");link.href="#";
-  const {data,error}=await db.storage.from(BUCKET).createSignedUrl(m.file_path,1800);
-  if(!error&&data?.signedUrl){link.href=data.signedUrl;link.target="_blank";link.rel="noopener noreferrer"}
-  else{link.textContent+=" — فائل دستیاب نہیں";link.removeAttribute("href")}
-  bubble.append(document.createElement("br"),link);
- }
- if(!m.body&&!m.file_path)bubble.textContent="(خالی پیغام)";
- const meta=document.createElement("div");meta.className="msg-meta";meta.textContent=(m.sender==="admin"?"آپ":"صارف")+" • "+fmt(m.created_at);
- row.append(bubble,meta);$("messages").append(row);
-}
-async function send(){
- if(!selected||busy)return;
- const body=$("reply").value.trim(),file=$("file").files[0];if(!body&&!file)return;
- busy=true;$("sendBtn").disabled=true;let path=null;
- try{
-  if(file){
-   const image=file.type.startsWith("image/"),apk=file.name.toLowerCase().endsWith(".apk");
-   const limit=image?10*1048576:apk?50*1048576:25*1048576;
-   if(file.size>limit)throw Error(image?"تصویر کی زیادہ سے زیادہ حد 10 MB ہے۔":apk?"APK فائل کی حد 50 MB ہے۔":"دیگر فائلوں کی حد 25 MB ہے۔");
-   if(file.size===0)throw Error("خالی فائل اپلوڈ نہیں کی جا سکتی۔");
-   const cleanName=file.name.replace(/[\\/]/g,"_").slice(0,120);
-   path=selected.user_id+"/"+selected.id+"/"+crypto.randomUUID()+"_"+cleanName;
-   setStatus("appStatus","فائل اپلوڈ ہو رہی ہے…");
-   const up=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
-   if(up.error)throw up.error;
-  }
-  const threadId=selected.id;
-  const {error}=await db.from("chat_messages").insert({thread_id:threadId,sender:"admin",body:body||null,file_path:path,file_name:file?file.name:null,mime_type:file?(file.type||"application/octet-stream"):null,file_size:file?file.size:null});
-  if(error){if(path)await db.storage.from(BUCKET).remove([path]);throw error}
-  $("reply").value="";$("file").value="";$("fileName").textContent="";
-  await loadMessages();await loadThreads();setStatus("appStatus","آپ کا پیغام کامیابی سے بھیج دیا گیا۔","ok");
- }catch(e){setStatus("appStatus","پیغام نہیں بھیجا جا سکا: "+safeError(e),"error")}
- finally{busy=false;$("sendBtn").disabled=!selected}
-}
-async function toggleBlock(){
- if(!selected||busy)return;
- const action=blocked?"اَن بلاک":"بلاک";
- if(!confirm("کیا آپ واقعی اس صارف کو "+action+" کرنا چاہتے ہیں؟"))return;
- $("blockBtn").disabled=true;
- try{
-  const result=blocked?await db.from("chat_blocks").delete().eq("user_id",selected.user_id):await db.from("chat_blocks").insert({user_id:selected.user_id,reason:"ایڈمن پینل"});
-  if(result.error)throw result.error;
-  await blockState();await loadBlockedCount();
-  setStatus("appStatus",blocked?"صارف بلاک کر دیا گیا ہے۔":"صارف کو اَن بلاک کر دیا گیا ہے۔","ok");
- }catch(e){setStatus("appStatus","عمل مکمل نہیں ہوا: "+safeError(e),"error")}
- finally{$("blockBtn").disabled=false}
-}
-async function removeFolder(prefix){
- const {data,error}=await db.storage.from(BUCKET).list(prefix,{limit:1000});
- if(error)throw error;
- const files=[],folders=[];
- for(const item of data||[]){if(item.id===null)folders.push(item.name);else files.push(prefix+"/"+item.name)}
- for(const folder of folders)await removeFolder(prefix+"/"+folder);
- for(let i=0;i<files.length;i+=100){const {error:removeError}=await db.storage.from(BUCKET).remove(files.slice(i,i+100));if(removeError)throw removeError}
-}
-async function deleteChat(){
- if(!selected||busy)return;
- if(!confirm("اس صارف کی مکمل چیٹ اور تمام منسلک فائلیں مستقل حذف ہو جائیں گی۔ کیا آپ جاری رکھنا چاہتے ہیں؟"))return;
- const target=selected;$("deleteBtn").disabled=true;setStatus("appStatus","چیٹ اور فائلیں حذف ہو رہی ہیں…");
- try{
-  await removeFolder(target.user_id+"/"+target.id);
-  const {error}=await db.from("chat_threads").delete().eq("id",target.id);if(error)throw error;
-  selected=null;blocked=false;messageIds.clear();$("chatTitle").textContent="چیٹ منتخب کریں";$("chatMeta").textContent="صارف کی گفتگو یہاں ظاہر ہوگی";$("avatar").textContent="؟";
-  $("messages").innerHTML='<div class="empty"><div class="empty-icon">💬</div>چیٹ حذف ہو گئی۔ دوسری چیٹ منتخب کریں۔</div>';
-  $("reply").disabled=true;$("sendBtn").disabled=true;$("file").disabled=true;$("blockBtn").classList.add("hidden");$("deleteBtn").classList.add("hidden");$("activeCount").textContent="—";
-  await loadThreads();setStatus("appStatus","چیٹ اور اس کی فائلیں حذف ہو گئیں۔","ok");
- }catch(e){setStatus("appStatus","حذف کرنے میں خرابی: "+safeError(e),"error")}
- finally{$("deleteBtn").disabled=false}
-}
-async function pollNewMessages(){
- if(!selected||!lastMessageAt)return;
- const threadId=selected.id;
- const {data,error}=await db.from("chat_messages").select("id,thread_id,sender,body,file_path,file_name,created_at").eq("thread_id",threadId).gt("created_at",lastMessageAt).order("created_at",{ascending:true}).limit(100);
- if(error){setStatus("appStatus","نئے پیغامات حاصل نہیں ہو سکے: "+safeError(error),"error");return;}
- if(selected?.id!==threadId)return;
- for(const m of data||[])await showMessage(m);
- if(data?.length){$("messages").scrollTop=$("messages").scrollHeight;setStatus("appStatus","نئے پیغامات موصول ہو گئے۔","ok");}
-}
-function listen(){
- if(channel)db.removeChannel(channel);
- channel=db.channel("admin-dashboard-live")
-  .on("postgres_changes",{event:"*",schema:"public",table:"chat_threads"},async()=>{await loadThreads();if(selected){const fresh=threads.find(t=>t.id===selected.id);if(fresh)selected=fresh}})
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},async payload=>{
-   if(selected&&payload.new.thread_id===selected.id){await showMessage(payload.new);$("messages").scrollTop=$("messages").scrollHeight}
-   await loadThreads();
-  }).subscribe();
-}
-function backToChats(){document.body.classList.remove("chat-open");selected=null;blocked=false;messageIds.clear();$("activeCount").textContent="—";$("chatTitle").textContent="چیٹ منتخب کریں";$("chatMeta").textContent="صارف کی گفتگو یہاں ظاہر ہوگی";$("avatar").textContent="؟";$("messages").innerHTML='<div class="empty"><div class="empty-icon">💬</div>صارف کی چیٹ منتخب کریں۔</div>';$("reply").value="";$("reply").disabled=true;$("sendBtn").disabled=true;$("file").value="";$("file").disabled=true;$("fileName").textContent="";$("blockBtn").classList.add("hidden");$("deleteBtn").classList.add("hidden");renderThreads()}
-async function logout(){
- if(pollTimer){clearInterval(pollTimer);pollTimer=null}
- if(channel){await db.removeChannel(channel);channel=null}
- await db.auth.signOut();selected=null;threads=[];messageIds.clear();
- $("app").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden");
- $("password").value="";setStatus("loginStatus","آپ محفوظ طریقے سے لاگ آؤٹ ہو چکے ہیں۔","ok");
-}
-$("loginBtn").addEventListener("click",login);
-$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-$("logout").addEventListener("click",logout);
-$("backToChats").addEventListener("click",backToChats);
-$("sendBtn").addEventListener("click",send);
-$("blockBtn").addEventListener("click",toggleBlock);
-$("deleteBtn").addEventListener("click",deleteChat);
-$("refresh").addEventListener("click",async()=>{await loadThreads();await loadBlockedCount();if(selected)await loadMessages();setStatus("appStatus","ڈیش بورڈ ریفریش ہو گیا۔","ok")});
-$("search").addEventListener("input",renderThreads);
-$("file").addEventListener("change",()=>{$("fileName").textContent=$("file").files[0]?.name||""});
-(async()=>{try{const {data:{session}}=await db.auth.getSession();if(session){if(await verifyAdmin())await start();else await db.auth.signOut()}}catch(e){setStatus("loginStatus","سیشن چیک نہیں ہو سکا: "+safeError(e),"error")}})();
-</script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SUPABASE_URL = "https://yuerxszhnagcsxnclval.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Sq-4ykp5XRQr2tbrUcFphA_QEL_xFm2";
+      const ADMIN_EMAIL = "fahadwaran63410@gmail.com";
+      const BUCKET_NAME = "user-chat-attachments";
+
+      const MAX_IMAGE_BYTES = 10 * 1024 * 1024;  // 10 MB
+      const MAX_DOC_BYTES   = 25 * 1024 * 1024;  // 25 MB
+      const MAX_APK_BYTES   = 50 * 1024 * 1024;  // 50 MB
+
+      if (!window.supabase || typeof window.supabase.createClient !== "function") {
+        document.getElementById("loginBanner").textContent = "Supabase لائبریری لوڈ نہیں ہو سکی۔ انٹرنیٹ کنیکشن چیک کریں۔";
+        document.getElementById("loginBanner").className = "banner show error";
+        return;
+      }
+
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      });
+
+      // Application State
+      const state = {
+        user: null,
+        threads: [],
+        blockedMap: new Map(), // user_id -> block row
+        lastMessageByThread: new Map(), // thread_id -> { body, file_name, sender, created_at }
+        unreadByThread: new Map(), // thread_id -> count
+        activeThreadId: null,
+        messages: [],
+        selectedFile: null,
+        realtimeChannel: null,
+        pollTimer: null,
+        isBusy: false,
+        listenersBound: false
+      };
+
+      // DOM References
+      const el = {
+        loginScreen: document.getElementById("loginScreen"),
+        homeScreen: document.getElementById("homeScreen"),
+        chatScreen: document.getElementById("chatScreen"),
+        loginForm: document.getElementById("loginForm"),
+        loginEmail: document.getElementById("loginEmail"),
+        loginPassword: document.getElementById("loginPassword"),
+        loginBtn: document.getElementById("loginBtn"),
+        loginBanner: document.getElementById("loginBanner"),
+        homeBanner: document.getElementById("homeBanner"),
+        chatBanner: document.getElementById("chatBanner"),
+        syncStatus: document.getElementById("syncStatus"),
+        refreshBtn: document.getElementById("refreshBtn"),
+        logoutBtn: document.getElementById("logoutBtn"),
+        totalChatsCount: document.getElementById("totalChatsCount"),
+        blockedUsersCount: document.getElementById("blockedUsersCount"),
+        searchInput: document.getElementById("searchInput"),
+        threadList: document.getElementById("threadList"),
+        backToListBtn: document.getElementById("backToListBtn"),
+        chatHeaderPhone: document.getElementById("chatHeaderPhone"),
+        chatHeaderStatus: document.getElementById("chatHeaderStatus"),
+        toggleBlockBtn: document.getElementById("toggleBlockBtn"),
+        deleteChatBtn: document.getElementById("deleteChatBtn"),
+        messagesArea: document.getElementById("messagesArea"),
+        fileInput: document.getElementById("fileInput"),
+        attachBtn: document.getElementById("attachBtn"),
+        pendingFileBar: document.getElementById("pendingFileBar"),
+        pendingFileName: document.getElementById("pendingFileName"),
+        pendingFileSize: document.getElementById("pendingFileSize"),
+        uploadProgressWrap: document.getElementById("uploadProgressWrap"),
+        uploadProgressFill: document.getElementById("uploadProgressFill"),
+        clearFileBtn: document.getElementById("clearFileBtn"),
+        composerForm: document.getElementById("composerForm"),
+        messageInput: document.getElementById("messageInput"),
+        sendBtn: document.getElementById("sendBtn")
+      };
+
+      function setBanner(targetEl, type, text) {
+        if (!targetEl) return;
+        if (!text) {
+          targetEl.textContent = "";
+          targetEl.className = "banner";
+          return;
+        }
+        targetEl.textContent = text;
+        targetEl.className = "banner show " + type;
+      }
+
+      function formatDateTime(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleString("ur-PK", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes && bytes !== 0) return "";
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      function isApkFile(file) {
+        const name = (file.name || "").toLowerCase();
+        const type = (file.type || "").toLowerCase();
+        return name.endsWith(".apk") || type === "application/vnd.android.package-archive";
+      }
+
+      function isImageFile(file) {
+        const name = (file.name || "").toLowerCase();
+        const type = (file.type || "").toLowerCase();
+        return type.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp)$/i.test(name);
+      }
+
+      function validateAttachment(file) {
+        if (!file) return { ok: false, error: "کوئی فائل منتخب نہیں کی گئی۔" };
+        if (isApkFile(file)) {
+          if (file.size > MAX_APK_BYTES) {
+            return { ok: false, error: "APK فائل کا سائز 50 MB سے زیادہ نہیں ہونا چاہیے۔" };
+          }
+          return { ok: true };
+        }
+        if (isImageFile(file)) {
+          if (file.size > MAX_IMAGE_BYTES) {
+            return { ok: false, error: "تصویر کا سائز 10 MB سے زیادہ نہیں ہونا چاہیے۔" };
+          }
+          return { ok: true };
+        }
+        if (file.size > MAX_DOC_BYTES) {
+          return { ok: false, error: "PDF یا دیگر دستاویز کا سائز 25 MB سے زیادہ نہیں ہونا چاہیے۔" };
+        }
+        return { ok: true };
+      }
+
+      function showScreen(screenName, pushHistory = true) {
+        el.loginScreen.classList.remove("active");
+        el.homeScreen.classList.remove("active");
+        el.chatScreen.classList.remove("active");
+
+        if (screenName === "login") {
+          el.loginScreen.classList.add("active");
+        } else if (screenName === "home") {
+          state.activeThreadId = null;
+          el.homeScreen.classList.add("active");
+          if (pushHistory && window.history.state && window.history.state.view === "chat") {
+            // Keep clean back stack without logging out
+          }
+        } else if (screenName === "chat") {
+          el.chatScreen.classList.add("active");
+          if (pushHistory) {
+            try {
+              window.history.pushState({ view: "chat" }, "", "#chat");
+            } catch (_) {}
+          }
+        }
+      }
+
+      function isAuthorizedAdmin(user) {
+        return Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+      }
+
+      async function enforceAdminSession(session) {
+        const user = session && session.user ? session.user : null;
+        if (!user) {
+          state.user = null;
+          cleanupRealtimeAndPolling();
+          showScreen("login", false);
+          return false;
+        }
+
+        if (!isAuthorizedAdmin(user)) {
+          state.user = null;
+          cleanupRealtimeAndPolling();
+          await sb.auth.signOut();
+          setBanner(el.loginBanner, "error", "یہ اکاؤنٹ ایڈمن کے لیے مجاز نہیں ہے۔");
+          showScreen("login", false);
+          return false;
+        }
+
+        state.user = user;
+        setBanner(el.loginBanner, "", "");
+        if (!el.chatScreen.classList.contains("active")) {
+          showScreen("home", false);
+        }
+        await loadHomeData(false);
+        setupRealtimeAndPolling();
+        return true;
+      }
+
+      async function handleLogin(e) {
+        e.preventDefault();
+        setBanner(el.loginBanner, "", "");
+        const email = el.loginEmail.value.trim();
+        const password = el.loginPassword.value;
+
+        if (!email || !password) {
+          setBanner(el.loginBanner, "error", "براہ کرم ای میل اور پاس ورڈ درج کریں۔");
+          return;
+        }
+
+        if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+          setBanner(el.loginBanner, "error", "صرف مجاز ایڈمن ای میل سے لاگ ان کیا جا سکتا ہے۔");
+          return;
+        }
+
+        el.loginBtn.disabled = true;
+        el.loginBtn.textContent = "لاگ ان ہو رہا ہے...";
+
+        try {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) {
+            setBanner(el.loginBanner, "error", "لاگ ان ناکام: " + error.message);
+            return;
+          }
+          await enforceAdminSession(data.session);
+        } catch (err) {
+          setBanner(el.loginBanner, "error", "نیٹ ورک یا سیشن خرابی: " + (err && err.message ? err.message : "نامعلوم خرابی"));
+        } finally {
+          el.loginBtn.disabled = false;
+          el.loginBtn.textContent = "لاگ ان کریں";
+        }
+      }
+
+      async function handleLogout() {
+        cleanupRealtimeAndPolling();
+        state.activeThreadId = null;
+        state.messages = [];
+        clearPendingFile();
+        try {
+          await sb.auth.signOut();
+        } catch (_) {}
+        state.user = null;
+        showScreen("login", false);
+      }
+
+      async function loadHomeData(silent = false) {
+        if (!state.user) return;
+        if (!silent) {
+          el.syncStatus.textContent = "اپڈیٹ ہو رہا ہے...";
+        }
+
+        try {
+          const [threadsRes, blocksRes, recentMsgsRes] = await Promise.all([
+            sb.from("chat_threads")
+              .select("id, user_id, phone, created_at, last_activity_at")
+              .order("last_activity_at", { ascending: false, nullsFirst: false }),
+            sb.from("chat_blocks")
+              .select("user_id, reason, created_at"),
+            sb.from("chat_messages")
+              .select("id, thread_id, sender, body, file_name, created_at")
+              .order("created_at", { ascending: false })
+              .limit(300)
+          ]);
+
+          if (threadsRes.error) {
+            throw new Error("چیٹس لوڈ کرنے میں خرابی: " + threadsRes.error.message);
+          }
+          if (blocksRes.error) {
+            throw new Error("بلاک لسٹ لوڈ کرنے میں خرابی: " + blocksRes.error.message);
+          }
+
+          state.threads = Array.isArray(threadsRes.data) ? threadsRes.data : [];
+
+          state.blockedMap.clear();
+          if (Array.isArray(blocksRes.data)) {
+            for (const b of blocksRes.data) {
+              if (b && b.user_id) {
+                state.blockedMap.set(b.user_id, b);
+              }
+            }
+          }
+
+          state.lastMessageByThread.clear();
+          if (!recentMsgsRes.error && Array.isArray(recentMsgsRes.data)) {
+            for (const m of recentMsgsRes.data) {
+              if (m && m.thread_id && !state.lastMessageByThread.has(m.thread_id)) {
+                state.lastMessageByThread.set(m.thread_id, m);
+              }
+            }
+          }
+
+          el.totalChatsCount.textContent = String(state.threads.length);
+          el.blockedUsersCount.textContent = String(state.blockedMap.size);
+          renderThreadList();
+          updateActiveChatHeader();
+          setBanner(el.homeBanner, "", "");
+          el.syncStatus.textContent = "لائیو منسلک";
+        } catch (err) {
+          el.syncStatus.textContent = "کنکشن مسئلہ";
+          if (!silent) {
+            setBanner(el.homeBanner, "error", err && err.message ? err.message : "ڈیٹا لوڈ نہیں ہو سکا۔");
+          }
+        }
+      }
+
+      function renderThreadList() {
+        const q = (el.searchInput.value || "").trim().toLowerCase();
+        const filtered = q
+          ? state.threads.filter((t) => String(t.phone || "").toLowerCase().includes(q))
+          : state.threads;
+
+        if (!filtered.length) {
+          el.threadList.innerHTML = '<div class="empty-state">کوئی چیٹ نہیں ملی۔</div>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (const t of filtered) {
+          const item = document.createElement("div");
+          item.className = "thread-item";
+          item.dataset.threadId = t.id;
+
+          const main = document.createElement("div");
+          main.className = "thread-main";
+
+          const top = document.createElement("div");
+          top.className = "thread-top";
+
+          const phoneEl = document.createElement("span");
+          phoneEl.className = "thread-phone ltr";
+          phoneEl.textContent = t.phone || t.user_id || "نامعلوم صارف";
+          top.appendChild(phoneEl);
+
+          if (t.user_id && state.blockedMap.has(t.user_id)) {
+            const bBadge = document.createElement("span");
+            bBadge.className = "badge-blocked";
+            bBadge.textContent = "بلاک";
+            top.appendChild(bBadge);
+          }
+
+          const unreadCount = t.id === state.activeThreadId ? 0 : (state.unreadByThread.get(t.id) || 0);
+          if (unreadCount > 0) {
+            const uBadge = document.createElement("span");
+            uBadge.className = "badge-unread ltr";
+            uBadge.textContent = String(unreadCount);
+            top.appendChild(uBadge);
+          }
+
+          const lastMsg = state.lastMessageByThread.get(t.id);
+          const previewEl = document.createElement("div");
+          previewEl.className = "thread-preview";
+          if (lastMsg) {
+            const prefix = lastMsg.sender === "admin" ? "آپ: " : "";
+            const textPart = lastMsg.body ? lastMsg.body : (lastMsg.file_name ? "فائل: " + lastMsg.file_name : "پیغام");
+            previewEl.textContent = prefix + textPart;
+          } else {
+            previewEl.textContent = "ابھی کوئی پیغام نہیں";
+          }
+
+          main.appendChild(top);
+          main.appendChild(previewEl);
+
+          const meta = document.createElement("div");
+          meta.className = "thread-meta";
+          meta.textContent = formatDateTime(t.last_activity_at || t.created_at);
+
+          item.appendChild(main);
+          item.appendChild(meta);
+
+          item.addEventListener("click", () => {
+            openConversation(t.id);
+          });
+
+          frag.appendChild(item);
+        }
+
+        el.threadList.innerHTML = "";
+        el.threadList.appendChild(frag);
+      }
+
+      function getThreadById(threadId) {
+        return state.threads.find((t) => t.id === threadId) || null;
+      }
+
+      function updateActiveChatHeader() {
+        if (!state.activeThreadId) return;
+        const thread = getThreadById(state.activeThreadId);
+        if (!thread) return;
+
+        el.chatHeaderPhone.textContent = thread.phone || thread.user_id || "صارف";
+        const isBlocked = Boolean(thread.user_id && state.blockedMap.has(thread.user_id));
+        el.chatHeaderStatus.textContent = isBlocked ? "یہ صارف بلاک ہے" : "فعال چیٹ";
+        el.toggleBlockBtn.textContent = isBlocked ? "صارف ان بلاک کریں" : "صارف بلاک کریں";
+      }
+
+      async function openConversation(threadId) {
+        if (!threadId) return;
+        state.activeThreadId = threadId;
+        state.unreadByThread.set(threadId, 0);
+        renderThreadList();
+        clearPendingFile();
+        setBanner(el.chatBanner, "", "");
+        updateActiveChatHeader();
+        showScreen("chat", true);
+
+        el.messagesArea.innerHTML = '<div class="empty-state">پیغامات لوڈ ہو رہے ہیں...</div>';
+        await loadMessagesForThread(threadId);
+      }
+
+      async function getSignedUrlSafe(filePath) {
+        if (!filePath) return null;
+        try {
+          const { data, error } = await sb.storage
+            .from(BUCKET_NAME)
+            .createSignedUrl(filePath, 3600);
+          if (error || !data || !data.signedUrl) return null;
+          return data.signedUrl;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function loadMessagesForThread(threadId, silent = false) {
+        if (!threadId) return;
+        try {
+          const { data, error } = await sb
+            .from("chat_messages")
+            .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
+            .eq("thread_id", threadId)
+            .order("created_at", { ascending: true });
+
+          if (error) {
+            throw new Error("پیغامات لوڈ کرنے میں خرابی: " + error.message);
+          }
+
+          if (state.activeThreadId !== threadId) return;
+
+          const rows = Array.isArray(data) ? data : [];
+          // Keep any local optimistic "sending" or "failed" rows that haven't appeared in DB yet
+          const dbIds = new Set(rows.map((r) => String(r.id)));
+          const localPending = state.messages.filter(
+            (m) => m._localOnly && m.thread_id === threadId && !dbIds.has(String(m.id))
+          );
+
+          state.messages = [...rows, ...localPending];
+          await renderMessages();
+          if (!silent) {
+            setBanner(el.chatBanner, "", "");
+          }
+        } catch (err) {
+          if (state.activeThreadId === threadId && !silent) {
+            setBanner(el.chatBanner, "error", err && err.message ? err.message : "پیغامات نہیں مل سکے۔");
+          }
+        }
+      }
+
+      async function renderMessages() {
+        if (!state.messages.length) {
+          el.messagesArea.innerHTML = '<div class="empty-state">اس چیٹ میں ابھی کوئی پیغام نہیں ہے۔</div>';
+          return;
+        }
+
+        // Pre-fetch signed URLs for attachments
+        const signedUrlMap = new Map();
+        for (const m of state.messages) {
+          if (m.file_path && !m._localOnly) {
+            const url = await getSignedUrlSafe(m.file_path);
+            if (url) signedUrlMap.set(m.file_path, url);
+          }
+        }
+
+        const frag = document.createDocumentFragment();
+        for (const m of state.messages) {
+          const senderSide = m.sender === "admin" ? "admin" : "user";
+          const row = document.createElement("div");
+          row.className = "msg-row " + senderSide;
+
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+
+          if (m.body) {
+            const bodyEl = document.createElement("div");
+            bodyEl.className = "msg-body";
+            bodyEl.textContent = m.body;
+            bubble.appendChild(bodyEl);
+          }
+
+          if (m.file_name || m.file_path) {
+            const attach = document.createElement("div");
+            attach.className = "attach-box";
+
+            const signedUrl = m.file_path ? signedUrlMap.get(m.file_path) : null;
+            const isImg = (m.mime_type && m.mime_type.startsWith("image/")) ||
+                          /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
+
+            if (isImg && signedUrl) {
+              const img = document.createElement("img");
+              img.src = signedUrl;
+              img.alt = m.file_name || "منسلک تصویر";
+              img.loading = "lazy";
+              attach.appendChild(img);
+            }
+
+            const nameLine = document.createElement("div");
+            nameLine.className = "ltr";
+            nameLine.textContent = (m.file_name || "فائل") + (m.file_size ? " (" + formatBytes(m.file_size) + ")" : "");
+            attach.appendChild(nameLine);
+
+            if (signedUrl) {
+              const link = document.createElement("a");
+              link.className = "attach-link";
+              link.href = signedUrl;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.download = m.file_name || "attachment";
+              link.textContent = "فائل دیکھیں / ڈاؤن لوڈ کریں";
+              attach.appendChild(link);
+            } else if (!m._localOnly && m.file_path) {
+              const noUrl = document.createElement("div");
+              noUrl.style.color = "var(--danger)";
+              noUrl.textContent = "فائل کا لنک تیار نہیں ہو سکا۔";
+              attach.appendChild(noUrl);
+            }
+
+            bubble.appendChild(attach);
+          }
+
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+
+          const timeSpan = document.createElement("span");
+          timeSpan.textContent = formatDateTime(m.created_at);
+          meta.appendChild(timeSpan);
+
+          if (senderSide === "admin") {
+            const statusSpan = document.createElement("span");
+            statusSpan.className = "msg-status";
+            if (m._status === "sending") {
+              statusSpan.textContent = "بھیجا جا رہا ہے...";
+            } else if (m._status === "failed") {
+              statusSpan.textContent = "ناکام";
+              statusSpan.classList.add("failed");
+            } else {
+              statusSpan.textContent = "بھیج دیا گیا";
+            }
+            meta.appendChild(statusSpan);
+          }
+
+          bubble.appendChild(meta);
+          row.appendChild(bubble);
+          frag.appendChild(row);
+        }
+
+        el.messagesArea.innerHTML = "";
+        el.messagesArea.appendChild(frag);
+        el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+      }
+
+      function clearPendingFile() {
+        state.selectedFile = null;
+        el.fileInput.value = "";
+        el.pendingFileName.textContent = "";
+        el.pendingFileSize.textContent = "";
+        el.uploadProgressFill.style.width = "0%";
+        el.uploadProgressWrap.classList.remove("show");
+        el.pendingFileBar.classList.remove("show");
+      }
+
+      function handleFileChosen() {
+        const file = el.fileInput.files && el.fileInput.files[0] ? el.fileInput.files[0] : null;
+        if (!file) return;
+
+        const check = validateAttachment(file);
+        if (!check.ok) {
+          clearPendingFile();
+          setBanner(el.chatBanner, "error", check.error);
+          return;
+        }
+
+        state.selectedFile = file;
+        el.pendingFileName.textContent = file.name;
+        el.pendingFileSize.textContent = formatBytes(file.size);
+        el.pendingFileBar.classList.add("show");
+        setBanner(el.chatBanner, "", "");
+      }
+
+      async function uploadFileToBucket(file, thread) {
+        const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+        const randName = Date.now() + "_" + Math.random().toString(36).slice(2, 10) + "." + ext;
+        const userFolder = thread.user_id || "unknown_user";
+        const filePath = `${userFolder}/${thread.id}/${randName}`;
+
+        el.uploadProgressWrap.classList.add("show");
+        el.uploadProgressFill.style.width = "35%";
+
+        const { error } = await sb.storage
+          .from(BUCKET_NAME)
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type || undefined
+          });
+
+        if (error) {
+          el.uploadProgressFill.style.width = "0%";
+          throw new Error("فائل اپ لوڈ ناکام: " + error.message);
+        }
+
+        el.uploadProgressFill.style.width = "100%";
+        return filePath;
+      }
+
+      async function handleSendMessage(e) {
+        e.preventDefault();
+        if (state.isBusy) return;
+
+        const threadId = state.activeThreadId;
+        const thread = getThreadById(threadId);
+        if (!threadId || !thread) {
+          setBanner(el.chatBanner, "error", "کوئی چیٹ منتخب نہیں ہے۔");
+          return;
+        }
+
+        const textBody = (el.messageInput.value || "").trim();
+        const fileToUpload = state.selectedFile;
+
+        if (!textBody && !fileToUpload) {
+          setBanner(el.chatBanner, "warn", "براہ کرم پیغام لکھیں یا کوئی فائل منتخب کریں۔");
+          return;
+        }
+
+        state.isBusy = true;
+        el.sendBtn.disabled = true;
+        setBanner(el.chatBanner, "", "");
+
+        const tempId = "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        const nowIso = new Date().toISOString();
+
+        const optimisticMsg = {
+          id: tempId,
+          thread_id: threadId,
+          sender: "admin",
+          body: textBody || null,
+          file_path: null,
+          file_name: fileToUpload ? fileToUpload.name : null,
+          mime_type: fileToUpload ? (fileToUpload.type || null) : null,
+          file_size: fileToUpload ? fileToUpload.size : null,
+          created_at: nowIso,
+          _localOnly: true,
+          _status: "sending"
+        };
+
+        state.messages.push(optimisticMsg);
+        await renderMessages();
+
+        try {
+          let uploadedPath = null;
+          if (fileToUpload) {
+            uploadedPath = await uploadFileToBucket(fileToUpload, thread);
+          }
+
+          const payload = {
+            thread_id: threadId,
+            sender: "admin",
+            body: textBody || null,
+            file_path: uploadedPath,
+            file_name: fileToUpload ? fileToUpload.name : null,
+            mime_type: fileToUpload ? (fileToUpload.type || null) : null,
+            file_size: fileToUpload ? fileToUpload.size : null
+          };
+
+          const { data, error } = await sb
+            .from("chat_messages")
+            .insert(payload)
+            .select()
+            .single();
+
+          if (error) {
+            throw new Error("پیغام ڈاٹابیس میں محفوظ نہیں ہو سکا: " + error.message);
+          }
+
+          // Update last_activity_at on thread
+          await sb
+            .from("chat_threads")
+            .update({ last_activity_at: new Date().toISOString() })
+            .eq("id", threadId);
+
+          // Replace optimistic row with real row
+          state.messages = state.messages.filter((m) => m.id !== tempId);
+          if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
+            state.messages.push(data);
+          }
+
+          el.messageInput.value = "";
+          el.messageInput.style.height = "auto";
+          clearPendingFile();
+
+          state.lastMessageByThread.set(threadId, data);
+          await renderMessages();
+          await loadHomeData(true);
+        } catch (err) {
+          // Mark optimistic message as failed; do NOT claim success
+          const target = state.messages.find((m) => m.id === tempId);
+          if (target) {
+            target._status = "failed";
+          }
+          await renderMessages();
+          setBanner(el.chatBanner, "error", err && err.message ? err.message : "پیغام بھیجنے میں خرابی پیش آئی۔");
+        } finally {
+          state.isBusy = false;
+          el.sendBtn.disabled = false;
+        }
+      }
+
+      async function handleToggleBlock() {
+        const thread = getThreadById(state.activeThreadId);
+        if (!thread || !thread.user_id) {
+          setBanner(el.chatBanner, "error", "صارف کی ID موجود نہیں ہے۔");
+          return;
+        }
+
+        const userId = thread.user_id;
+        const currentlyBlocked = state.blockedMap.has(userId);
+        el.toggleBlockBtn.disabled = true;
+
+        try {
+          if (currentlyBlocked) {
+            const { error } = await sb
+              .from("chat_blocks")
+              .delete()
+              .eq("user_id", userId);
+            if (error) {
+              throw new Error("ان بلاک کرنے میں خرابی: " + error.message);
+            }
+            state.blockedMap.delete(userId);
+            setBanner(el.chatBanner, "ok", "صارف ان بلاک کر دیا گیا ہے۔");
+          } else {
+            const { error } = await sb
+              .from("chat_blocks")
+              .upsert({ user_id: userId, reason: "Blocked by admin" }, { onConflict: "user_id" });
+            if (error) {
+              throw new Error("بلاک کرنے میں خرابی: " + error.message);
+            }
+            state.blockedMap.set(userId, { user_id: userId, reason: "Blocked by admin" });
+            setBanner(el.chatBanner, "ok", "صارف بلاک کر دیا گیا ہے۔");
+          }
+
+          updateActiveChatHeader();
+          el.blockedUsersCount.textContent = String(state.blockedMap.size);
+          renderThreadList();
+        } catch (err) {
+          setBanner(el.chatBanner, "error", err && err.message ? err.message : "کارروائی مکمل نہیں ہو سکی۔");
+        } finally {
+          el.toggleBlockBtn.disabled = false;
+        }
+      }
+
+      // Recursive storage cleanup for user_id/thread_id with pagination
+      async function deleteThreadStorageRecursive(prefixPath) {
+        let offset = 0;
+        const limit = 100;
+
+        while (true) {
+          const { data, error } = await sb.storage
+            .from(BUCKET_NAME)
+            .list(prefixPath, { limit, offset });
+
+          if (error) {
+            throw new Error("اسٹوریج فائلیں پڑھنے میں خرابی: " + error.message);
+          }
+
+          const entries = Array.isArray(data) ? data : [];
+          if (!entries.length) break;
+
+          const filePathsToRemove = [];
+          for (const entry of entries) {
+            if (!entry || !entry.name) continue;
+            const childPath = prefixPath ? `${prefixPath}/${entry.name}` : entry.name;
+            // In Supabase storage list(), folders usually have id === null
+            if (entry.id === null) {
+              await deleteThreadStorageRecursive(childPath);
+            } else {
+              filePathsToRemove.push(childPath);
+            }
+          }
+
+          if (filePathsToRemove.length > 0) {
+            const { error: delErr } = await sb.storage
+              .from(BUCKET_NAME)
+              .remove(filePathsToRemove);
+            if (delErr) {
+              throw new Error("اسٹوریج فائلیں حذف کرنے میں خرابی: " + delErr.message);
+            }
+          }
+
+          if (entries.length < limit) break;
+          offset += limit;
+        }
+      }
+
+      async function handleDeleteChat() {
+        const thread = getThreadById(state.activeThreadId);
+        if (!thread) return;
+
+        const confirmed = window.confirm(
+          "کیا آپ واقعی اس چیٹ اور اس کی تمام منسلک فائلوں کو ہمیشہ کے لیے حذف کرنا چاہتے ہیں؟"
+        );
+        if (!confirmed) return;
+
+        el.deleteChatBtn.disabled = true;
+        setBanner(el.chatBanner, "warn", "فائلیں اور چیٹ حذف کی جا رہی ہیں...");
+
+        try {
+          if (thread.user_id && thread.id) {
+            const threadFolder = `${thread.user_id}/${thread.id}`;
+            await deleteThreadStorageRecursive(threadFolder);
+          }
+
+          const { error: threadDelErr } = await sb
+            .from("chat_threads")
+            .delete()
+            .eq("id", thread.id);
+
+          if (threadDelErr) {
+            throw new Error("چیٹ حذف کرنے میں خرابی: " + threadDelErr.message);
+          }
+
+          state.threads = state.threads.filter((t) => t.id !== thread.id);
+          state.lastMessageByThread.delete(thread.id);
+          state.unreadByThread.delete(thread.id);
+          state.activeThreadId = null;
+          state.messages = [];
+
+          el.totalChatsCount.textContent = String(state.threads.length);
+          renderThreadList();
+          showScreen("home", false);
+          setBanner(el.homeBanner, "ok", "چیٹ اور اس کی فائلیں کامیابی سے حذف ہو گئیں۔");
+        } catch (err) {
+          setBanner(el.chatBanner, "error", err && err.message ? err.message : "چیٹ حذف نہیں ہو سکی۔");
+        } finally {
+          el.deleteChatBtn.disabled = false;
+        }
+      }
+
+      function cleanupRealtimeAndPolling() {
+        if (state.realtimeChannel) {
+          try {
+            sb.removeChannel(state.realtimeChannel);
+          } catch (_) {}
+          state.realtimeChannel = null;
+        }
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
+      function setupRealtimeAndPolling() {
+        cleanupRealtimeAndPolling();
+        if (!state.user) return;
+
+        try {
+          const channel = sb
+            .channel("admin-live-chat-channel")
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "chat_threads" },
+              async () => {
+                await loadHomeData(true);
+              }
+            )
+            .on(
+              "postgres_changes",
+              { event: "INSERT", schema: "public", table: "chat_messages" },
+              async (payload) => {
+                const newMsg = payload && payload.new ? payload.new : null;
+                if (!newMsg) return;
+
+                state.lastMessageByThread.set(newMsg.thread_id, newMsg);
+
+                if (state.activeThreadId && String(newMsg.thread_id) === String(state.activeThreadId)) {
+                  const exists = state.messages.some((m) => String(m.id) === String(newMsg.id));
+                  if (!exists) {
+                    state.messages = state.messages.filter(
+                      (m) => !(m._localOnly && m.sender === "admin" && m.body === newMsg.body)
+                    );
+                    state.messages.push(newMsg);
+                    await renderMessages();
+                  }
+                } else if (newMsg.sender === "user") {
+                  const prevCount = state.unreadByThread.get(newMsg.thread_id) || 0;
+                  state.unreadByThread.set(newMsg.thread_id, prevCount + 1);
+                }
+
+                await loadHomeData(true);
+              }
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "chat_blocks" },
+              async () => {
+                await loadHomeData(true);
+              }
+            )
+            .subscribe((status) => {
+              if (status === "SUBSCRIBED") {
+                el.syncStatus.textContent = "لائیو منسلک";
+              } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                el.syncStatus.textContent = "پولنگ فعال";
+              }
+            });
+
+          state.realtimeChannel = channel;
+        } catch (_) {
+          el.syncStatus.textContent = "پولنگ فعال";
+        }
+
+        // Reliable polling fallback every 5 seconds
+        state.pollTimer = setInterval(async () => {
+          if (!state.user || document.hidden) return;
+          await loadHomeData(true);
+          if (state.activeThreadId) {
+            await loadMessagesForThread(state.activeThreadId, true);
+          }
+        }, 5000);
+      }
+
+      function bindEvents() {
+        if (state.listenersBound) return;
+        state.listenersBound = true;
+
+        el.loginForm.addEventListener("submit", handleLogin);
+        el.refreshBtn.addEventListener("click", () => loadHomeData(false));
+        el.logoutBtn.addEventListener("click", handleLogout);
+        el.searchInput.addEventListener("input", renderThreadList);
+
+        el.backToListBtn.addEventListener("click", () => {
+          showScreen("home", false);
+          renderThreadList();
+        });
+
+        el.toggleBlockBtn.addEventListener("click", handleToggleBlock);
+        el.deleteChatBtn.addEventListener("click", handleDeleteChat);
+
+        el.attachBtn.addEventListener("click", () => {
+          el.fileInput.click();
+        });
+
+        el.fileInput.addEventListener("change", handleFileChosen);
+        el.clearFileBtn.addEventListener("click", clearPendingFile);
+        el.composerForm.addEventListener("submit", handleSendMessage);
+
+        el.messageInput.addEventListener("input", () => {
+          el.messageInput.style.height = "auto";
+          el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 110) + "px";
+        });
+
+        // Android / Browser Back button handling: return to thread list if in chat, never log out
+        window.addEventListener("popstate", () => {
+          if (el.chatScreen.classList.contains("active")) {
+            showScreen("home", false);
+            renderThreadList();
+          }
+        });
+
+        window.addEventListener("offline", () => {
+          el.syncStatus.textContent = "انٹرنیٹ بند ہے";
+          setBanner(el.homeBanner, "warn", "انٹرنیٹ کنیکشن منقطع ہو گیا ہے۔");
+          setBanner(el.chatBanner, "warn", "انٹرنیٹ کنیکشن منقطع ہو گیا ہے۔");
+        });
+
+        window.addEventListener("online", async () => {
+          setBanner(el.homeBanner, "", "");
+          setBanner(el.chatBanner, "", "");
+          if (state.user) {
+            await loadHomeData(true);
+            if (state.activeThreadId) {
+              await loadMessagesForThread(state.activeThreadId, true);
+            }
+          }
+        });
+
+        sb.auth.onAuthStateChange(async (event, session) => {
+          if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED" || event === "SIGNED_IN") {
+            await enforceAdminSession(session);
+          }
+        });
+      }
+
+      // Initialize
+      bindEvents();
+      sb.auth.getSession().then(({ data }) => {
+        enforceAdminSession(data ? data.session : null);
+      }).catch(() => {
+        showScreen("login", false);
+      });
+    })();
+  </script>
 </body>
 </html>
