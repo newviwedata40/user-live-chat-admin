@@ -1139,16 +1139,23 @@
           item.appendChild(deleteBtn);
 
           let pressTimer = null;
+          let longPressed = false;
           item.addEventListener("touchstart", () => {
-            pressTimer = setTimeout(() => deleteThreadById(t.id), 650);
+            longPressed = false;
+            pressTimer = setTimeout(() => {
+              longPressed = true;
+              deleteThreadById(t.id);
+            }, 650);
           }, { passive: true });
           item.addEventListener("touchend", () => { if (pressTimer) clearTimeout(pressTimer); pressTimer = null; });
           item.addEventListener("touchmove", () => { if (pressTimer) clearTimeout(pressTimer); pressTimer = null; }, { passive: true });
           item.addEventListener("contextmenu", (event) => {
             event.preventDefault();
+            longPressed = true;
             deleteThreadById(t.id);
           });
           item.addEventListener("click", () => {
+            if (longPressed) { longPressed = false; return; }
             openConversation(t.id);
           });
 
