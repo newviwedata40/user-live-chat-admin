@@ -76,7 +76,7 @@ const ADMIN_EMAIL="fahadwaran63410@gmail.com";
 const BUCKET="user-chat-attachments";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let threads=[],selected=null,blocked=false,channel=null,messageIds=new Set(),busy=false;
+let threads=[],selected=null,blocked=false,channel=null,messageIds=new Set(),busy=false,lastMessageAt=null,pollTimer=null;
 const fmt=value=>value?new Date(value).toLocaleString("ur-PK",{dateStyle:"medium",timeStyle:"short"}):"وقت نامعلوم";
 function setStatus(id,message,type=""){const el=$(id);el.textContent=message;el.className="status"+(type?" "+type:"")}
 function safeError(error){return error?.message||"نامعلوم خرابی پیش آئی۔"}
@@ -94,7 +94,7 @@ async function login(){
 async function start(){
  if(!await verifyAdmin()){await db.auth.signOut();return}
  $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");
- setStatus("appStatus","چیٹس لوڈ ہو رہی ہیں…");await loadThreads();await loadBlockedCount();listen();
+ setStatus("appStatus","چیٹس لوڈ ہو رہی ہیں…");await loadThreads();await loadBlockedCount();listen();if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(pollNewMessages,5000);
 }
 async function loadThreads(){
  const {data,error}=await db.from("chat_threads").select("id,user_id,phone,created_at,last_activity_at").order("last_activity_at",{ascending:false}).limit(500);
@@ -138,14 +138,14 @@ async function loadMessages(){
  const {data,error}=await db.from("chat_messages").select("id,thread_id,sender,body,file_path,file_name,created_at").eq("thread_id",threadId).order("created_at",{ascending:true}).limit(500);
  if(error){setStatus("appStatus","پیغامات لوڈ نہیں ہوئے: "+safeError(error),"error");return}
  if(selected?.id!==threadId)return;
- const box=$("messages");box.innerHTML="";messageIds.clear();
+ const box=$("messages");box.innerHTML="";messageIds.clear();lastMessageAt=null;
  if(!data?.length){box.innerHTML='<div class="empty"><div class="empty-icon">✉</div>یہ گفتگو ابھی خالی ہے۔<br>آپ یہاں سے پہلا جواب بھیج سکتے ہیں۔</div>';return}
  for(const message of data){await showMessage(message)}
  box.scrollTop=box.scrollHeight;setStatus("appStatus","گفتگو تازہ ہے۔","ok");
 }
 async function showMessage(m){
  if(!selected||m.thread_id!==selected.id||messageIds.has(m.id))return;
- messageIds.add(m.id);
+ messageIds.add(m.id);if(m.created_at&&(!lastMessageAt||m.created_at>lastMessageAt))lastMessageAt=m.created_at;
  const row=document.createElement("div");row.className="msg-row"+(m.sender==="admin"?" admin":"");
  const bubble=document.createElement("div");bubble.className="msg";
  if(m.body)bubble.textContent=m.body;
@@ -219,6 +219,15 @@ async function deleteChat(){
  }catch(e){setStatus("appStatus","حذف کرنے میں خرابی: "+safeError(e),"error")}
  finally{$("deleteBtn").disabled=false}
 }
+async function pollNewMessages(){
+ if(!selected||!lastMessageAt)return;
+ const threadId=selected.id;
+ const {data,error}=await db.from("chat_messages").select("id,thread_id,sender,body,file_path,file_name,created_at").eq("thread_id",threadId).gt("created_at",lastMessageAt).order("created_at",{ascending:true}).limit(100);
+ if(error){setStatus("appStatus","نئے پیغامات حاصل نہیں ہو سکے: "+safeError(error),"error");return;}
+ if(selected?.id!==threadId)return;
+ for(const m of data||[])await showMessage(m);
+ if(data?.length){$("messages").scrollTop=$("messages").scrollHeight;setStatus("appStatus","نئے پیغامات موصول ہو گئے۔","ok");}
+}
 function listen(){
  if(channel)db.removeChannel(channel);
  channel=db.channel("admin-dashboard-live")
@@ -230,6 +239,7 @@ function listen(){
 }
 function backToChats(){document.body.classList.remove("chat-open");selected=null;blocked=false;messageIds.clear();$("activeCount").textContent="—";$("chatTitle").textContent="چیٹ منتخب کریں";$("chatMeta").textContent="صارف کی گفتگو یہاں ظاہر ہوگی";$("avatar").textContent="؟";$("messages").innerHTML='<div class="empty"><div class="empty-icon">💬</div>صارف کی چیٹ منتخب کریں۔</div>';$("reply").value="";$("reply").disabled=true;$("sendBtn").disabled=true;$("file").value="";$("file").disabled=true;$("fileName").textContent="";$("blockBtn").classList.add("hidden");$("deleteBtn").classList.add("hidden");renderThreads()}
 async function logout(){
+ if(pollTimer){clearInterval(pollTimer);pollTimer=null}
  if(channel){await db.removeChannel(channel);channel=null}
  await db.auth.signOut();selected=null;threads=[];messageIds.clear();
  $("app").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden");
