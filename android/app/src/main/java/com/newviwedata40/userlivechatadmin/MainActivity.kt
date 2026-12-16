@@ -3,6 +3,9 @@ package com.newviwedata40.userlivechatadmin
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -45,13 +48,30 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(NativeBridge(), "AndroidChat")
         setContentView(webView)
         webView.loadUrl(adminUrl)
-        askNotificationPermission()
+        createNotificationChannel()\n        askNotificationPermission()
         // Firebase Messaging becomes available after google-services.json is added.
         if (FirebaseApp.initializeApp(this) != null) {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                 getSharedPreferences("push", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
                 sendCurrentFcmTokenToPage()
             }
+        }
+    }
+
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "user_chat_messages",
+                "چیٹ کے نئے پیغامات",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "صارفین کے نئے پیغامات کی اطلاع"
+                enableVibration(true)
+                setShowBadge(true)
+            }
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(channel)
         }
     }
 
