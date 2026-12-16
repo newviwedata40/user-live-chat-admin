@@ -139,7 +139,7 @@ async function loadMessages(){
  if(selected?.id!==threadId)return;
  const box=$("messages");box.innerHTML="";messageIds.clear();
  if(!data?.length){box.innerHTML='<div class="empty"><div class="empty-icon">✉</div>یہ گفتگو ابھی خالی ہے۔<br>آپ یہاں سے پہلا جواب بھیج سکتے ہیں۔</div>';return}
- for(const message of data){messageIds.add(message.id);await showMessage(message)}
+ for(const message of data){await showMessage(message)}
  box.scrollTop=box.scrollHeight;setStatus("appStatus","گفتگو تازہ ہے۔","ok");
 }
 async function showMessage(m){
