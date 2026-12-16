@@ -694,6 +694,34 @@
         }
       });
 
+      // Native Android wrapper dispatches the current FCM token to this page.
+      let pendingNativeFcmToken = "";
+      async function registerNativePushToken(token) {
+        if (!token || !window.AndroidChat || typeof window.AndroidChat.getPlatform !== "function") return;
+        pendingNativeFcmToken = token;
+        const { data } = await sb.auth.getSession();
+        const session = data && data.session;
+        if (!session || !session.user || !isAuthorizedAdmin(session.user)) return;
+        try {
+          const response = await fetch(SUPABASE_URL + "/functions/v1/register-admin-push-device", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + session.access_token
+            },
+            body: JSON.stringify({ fcm_token: token })
+          });
+          if (!response.ok) console.warn("Push token registration failed:", await response.text());
+        } catch (error) {
+          console.warn("Push token registration error:", error);
+        }
+      }
+      window.addEventListener("native-fcm-token", (event) => {
+        const token = event && event.detail ? String(event.detail) : "";
+        if (token) registerNativePushToken(token);
+      });
+
       // Application State
       const state = {
         user: null,
@@ -856,6 +884,7 @@
         }
 
         state.user = user;
+        if (pendingNativeFcmToken) registerNativePushToken(pendingNativeFcmToken);
         setBanner(el.loginBanner, "", "");
         if (!el.chatScreen.classList.contains("active")) {
           showScreen("home", false);
