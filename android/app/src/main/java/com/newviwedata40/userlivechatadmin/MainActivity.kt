@@ -33,6 +33,13 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 sendCurrentFcmTokenToPage()
+                val threadId = intent?.getStringExtra("thread_id")
+                if (!threadId.isNullOrBlank()) {
+                    view?.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
+                            org.json.JSONObject.quote(threadId) + "}));", null
+                    )
+                }
             }
         }
         webView.addJavascriptInterface(NativeBridge(), "AndroidChat")
@@ -44,15 +51,6 @@ class MainActivity : Activity() {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                 getSharedPreferences("push", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
                 sendCurrentFcmTokenToPage()
-            }
-        }
-        val initialThreadId = intent?.getStringExtra("thread_id")
-        if (!initialThreadId.isNullOrBlank()) {
-            webView.post {
-                webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
-                        org.json.JSONObject.quote(initialThreadId) + "}));", null
-                )
             }
         }
     }
