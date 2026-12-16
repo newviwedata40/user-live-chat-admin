@@ -1275,7 +1275,8 @@
         for (const m of state.messages) {
           const messageId = m.id ? String(m.id) : "";
           if (messageId && existingRows.has(messageId)) {
-            frag.appendChild(existingRows.get(messageId));
+            // Keep the existing row exactly where it is in the live DOM.
+            // Moving it through a DocumentFragment makes Android WebView repaint/blink it.
             existingRows.delete(messageId);
             continue;
           }
@@ -1373,12 +1374,19 @@
           frag.appendChild(row);
         }
 
-        // Reuse unchanged message DOM nodes so loaded images and attachments do not restart.
-        el.messagesArea.replaceChildren(frag);
-        if (wasNearBottom) {
-          el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
-        } else {
-          el.messagesArea.scrollTop = previousScrollTop;
+        // Remove only messages that disappeared (for example, after a delete).
+        // Existing rows and image elements are never detached or reinserted.
+        existingRows.forEach((node) => node.remove());
+        const emptyState = el.messagesArea.querySelector(".empty-state");
+        if (emptyState) emptyState.remove();
+        const addedRows = frag.childElementCount;
+        if (addedRows) {
+          el.messagesArea.appendChild(frag);
+          if (wasNearBottom) {
+            el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+          } else {
+            el.messagesArea.scrollTop = previousScrollTop;
+          }
         }
       }
 
