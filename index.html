@@ -96,6 +96,7 @@
       z-index: 10;
     }
 
+    #backToListBtn { position:relative; z-index:30; pointer-events:auto; touch-action:manipulation; flex-shrink:0; }
     .topbar-title {
       font-size: 17px;
       font-weight: 700;
@@ -514,8 +515,23 @@
       transition: width 0.2s ease;
     }
 
+    .file-input-accessible {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
     .composer {
+      position: relative;
       display: flex;
+      width: 100%;
+      min-width: 0;
       align-items: flex-end;
       gap: 8px;
       padding: 8px 10px calc(8px + var(--safe-bottom)) 10px;
@@ -525,7 +541,9 @@
     }
 
     .composer textarea {
-      flex: 1;
+      flex: 1 1 0%;
+      width: 100%;
+      min-width: 0;
       resize: none;
       border: 1px solid #cbd5e1;
       border-radius: 20px;
@@ -551,7 +569,7 @@
       width: 44px;
       height: 44px;
       flex-shrink: 0;
-      font-size: 14px;
+      font-size: 0;
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
@@ -559,6 +577,10 @@
       align-items: center;
       justify-content: center;
     }
+
+    .send-btn svg { width:22px; height:22px; display:block; }
+    .composer textarea { line-height:1.5; overflow-y:auto; }
+    .send-btn, .attach-btn { width:46px; height:46px; flex:0 0 46px; touch-action:manipulation; }
 
     .attach-btn {
       background: #fff;
@@ -679,7 +701,7 @@
         <input id="fileInput" class="file-input-accessible" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.apk,application/vnd.android.package-archive" />
         <label id="attachBtn" for="fileInput" class="attach-btn" title="فائل منسلک کریں" aria-label="فائل منسلک کریں">+</label>
         <textarea id="messageInput" rows="1" placeholder="پیغام لکھیں..."></textarea>
-        <button id="sendBtn" type="submit" class="send-btn">بھیجیں</button>
+        <button id="sendBtn" type="submit" class="send-btn" aria-label="پیغام بھیجیں" title="بھیجیں"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
       </form>
     </section>
   </div>
@@ -1817,9 +1839,18 @@
         el.logoutBtn.addEventListener("click", handleLogout);
         el.searchInput.addEventListener("input", renderThreadList);
 
-        el.backToListBtn.addEventListener("click", () => {
+        const returnToThreadList = () => {
+          if (!el.chatScreen.classList.contains("active")) return;
           showScreen("home", false);
+          try { window.history.replaceState({ view: "home" }, "", window.location.pathname + window.location.search); } catch (_) {}
           renderThreadList();
+        };
+        el.backToListBtn.addEventListener("click", returnToThreadList);
+        el.backToListBtn.addEventListener("pointerup", (event) => {
+          if (event.pointerType === "touch") {
+            event.preventDefault();
+            returnToThreadList();
+          }
         });
 
         el.toggleBlockBtn.addEventListener("click", handleToggleBlock);
@@ -1839,6 +1870,7 @@
         window.addEventListener("popstate", () => {
           if (el.chatScreen.classList.contains("active")) {
             showScreen("home", false);
+            try { window.history.replaceState({ view: "home" }, "", window.location.pathname + window.location.search); } catch (_) {}
             renderThreadList();
           }
         });
