@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private val fileChooserRequestCode = 7105
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingThreadId: String? = null
+    private var pageLoaded = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,8 +76,14 @@ class MainActivity : Activity() {
         }
         pendingThreadId = intent?.getStringExtra("thread_id")
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                pageLoaded = false
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                pageLoaded = true
                 sendCurrentFcmTokenToPage()
                 dispatchPendingThread()
             }
@@ -129,7 +136,7 @@ class MainActivity : Activity() {
 
     private fun dispatchPendingThread() {
         val threadId = pendingThreadId ?: return
-        if (threadId.isBlank() || !::webView.isInitialized) return
+        if (threadId.isBlank() || !::webView.isInitialized || !pageLoaded) return
         pendingThreadId = null
         webView.evaluateJavascript(
             "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
@@ -148,7 +155,7 @@ class MainActivity : Activity() {
             setIntent(intent)
             pendingThreadId = intent.getStringExtra("thread_id")
         }
-        if (::webView.isInitialized) {
+        if (::webView.isInitialized && pageLoaded) {
             webView.post { dispatchPendingThread() }
         }
     }
