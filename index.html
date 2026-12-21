@@ -737,16 +737,19 @@
       let pendingNativeFcmToken = "";
       let pendingNativeThreadId = "";
       let nativeThreadOpenPromise = null;
+      let adminSessionReady = false;
       async function openNativePendingThread() {
         if (nativeThreadOpenPromise) return nativeThreadOpenPromise;
-        if (!pendingNativeThreadId || !state.user) return;
+        if (!pendingNativeThreadId || !state.user || !adminSessionReady) return;
         nativeThreadOpenPromise = (async () => {
-          // Process notification deep-links one at a time. Android may deliver the
-          // intent while the WebView/auth session is still being restored.
+          // Use the thread list already loaded during session startup. Refresh only
+          // when the notification refers to a thread that is not in the current cache.
           while (pendingNativeThreadId && state.user) {
             const threadId = pendingNativeThreadId;
             pendingNativeThreadId = "";
-            await loadHomeData(false);
+            if (!getThreadById(threadId)) {
+              await loadHomeData(false);
+            }
             if (state.user && getThreadById(threadId)) {
               await openConversation(threadId);
             }
@@ -757,14 +760,14 @@
         } finally {
           nativeThreadOpenPromise = null;
           // Handle a notification that arrived at the very end of the previous run.
-          if (pendingNativeThreadId && state.user) openNativePendingThread();
+          if (pendingNativeThreadId && state.user && adminSessionReady) openNativePendingThread();
         }
       }
       window.addEventListener("open-chat-thread", (event) => {
         const threadId = event && event.detail ? String(event.detail) : "";
         if (!threadId) return;
         pendingNativeThreadId = threadId;
-        if (state.user) openNativePendingThread();
+        if (state.user && adminSessionReady) openNativePendingThread();
       });
 
       async function registerNativePushToken(token) {
@@ -982,12 +985,15 @@
         }
 
         state.user = user;
+        adminSessionReady = false;
         if (pendingNativeFcmToken) registerNativePushToken(pendingNativeFcmToken);
         setBanner(el.loginBanner, "", "");
-        if (!el.chatScreen.classList.contains("active")) {
+        // When a notification is waiting, avoid briefly showing the home list.
+        if (!pendingNativeThreadId && !el.chatScreen.classList.contains("active")) {
           showScreen("home", false);
         }
         await loadHomeData(false);
+        adminSessionReady = true;
         setupRealtimeAndPolling();
         if (pendingNativeThreadId) await openNativePendingThread();
         return true;
