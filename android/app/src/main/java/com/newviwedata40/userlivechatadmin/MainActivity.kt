@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private val notificationPermissionRequest = 7104
     private val fileChooserRequestCode = 7105
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingThreadId: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,17 +73,12 @@ class MainActivity : Activity() {
                 }
             }
         }
+        pendingThreadId = intent?.getStringExtra("thread_id")
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 sendCurrentFcmTokenToPage()
-                val threadId = intent?.getStringExtra("thread_id")
-                if (!threadId.isNullOrBlank()) {
-                    view?.evaluateJavascript(
-                        "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
-                            org.json.JSONObject.quote(threadId) + "}));", null
-                    )
-                }
+                dispatchPendingThread()
             }
         }
         webView.addJavascriptInterface(NativeBridge(), "AndroidChat")
@@ -131,21 +127,29 @@ class MainActivity : Activity() {
         runOnUiThread { webView.evaluateJavascript(js, null) }
     }
 
+    private fun dispatchPendingThread() {
+        val threadId = pendingThreadId ?: return
+        if (threadId.isBlank() || !::webView.isInitialized) return
+        pendingThreadId = null
+        webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
+                org.json.JSONObject.quote(threadId) + "}));", null
+        )
+    }
+
     inner class NativeBridge {
         @JavascriptInterface
         fun getPlatform(): String = "android"
     }
 
-    override fun onNewIntent(intent: android.content.Intent?) {
+    override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        val threadId = intent?.getStringExtra("thread_id")
-        if (!threadId.isNullOrBlank() && ::webView.isInitialized) {
-            webView.post {
-                webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('open-chat-thread', {detail: " +
-                        org.json.JSONObject.quote(threadId) + "}));", null
-                )
-            }
+        if (intent != null) {
+            setIntent(intent)
+            pendingThreadId = intent.getStringExtra("thread_id")
+        }
+        if (::webView.isInitialized) {
+            webView.post { dispatchPendingThread() }
         }
     }
 
