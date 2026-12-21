@@ -1059,6 +1059,7 @@
           setBanner(el.homeBanner, "", "");
           el.syncStatus.textContent = "لائیو منسلک";
         } catch (err) {
+          if (loadVersion !== state.homeLoadVersion) return;
           el.syncStatus.textContent = "کنکشن مسئلہ";
           if (!silent) {
             setBanner(el.homeBanner, "error", err && err.message ? err.message : "ڈیٹا لوڈ نہیں ہو سکا۔");
@@ -1193,6 +1194,7 @@
       async function openConversation(threadId) {
         if (!threadId) return;
         state.activeThreadId = threadId;
+        state.renderVersion += 1;
         state.unreadByThread.set(threadId, 0);
         renderThreadList();
         clearPendingFile();
@@ -1252,7 +1254,7 @@
             setBanner(el.chatBanner, "", "");
           }
         } catch (err) {
-          if (state.activeThreadId === threadId && !silent) {
+          if (state.activeThreadId === threadId && loadVersion === state.messageLoadVersion && !silent) {
             setBanner(el.chatBanner, "error", err && err.message ? err.message : "پیغامات نہیں مل سکے۔");
           }
         }
@@ -1260,6 +1262,7 @@
 
       async function renderMessages() {
         const renderVersion = ++state.renderVersion;
+        const activeThreadId = state.activeThreadId;
         const snapshot = state.messages.slice();
         if (!snapshot.length) {
           el.messagesArea.replaceChildren(Object.assign(document.createElement("div"), {
@@ -1276,7 +1279,7 @@
             if (url) signedUrlMap.set(m.file_path, url);
           }
         }));
-        if (renderVersion !== state.renderVersion || !state.activeThreadId) return;
+        if (renderVersion !== state.renderVersion || state.activeThreadId !== activeThreadId) return;
 
         const existingRows = new Map();
         el.messagesArea.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
@@ -1552,11 +1555,6 @@
           }
 
           // Update last_activity_at on thread
-          await sb
-            .from("chat_threads")
-            .update({ last_activity_at: new Date().toISOString() })
-            .eq("id", threadId);
-
           // Replace optimistic row with real row
           state.messages = state.messages.filter((m) => m.id !== tempId);
           if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
