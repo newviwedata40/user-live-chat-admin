@@ -1236,14 +1236,20 @@
 
       async function getSignedUrlSafe(filePath) {
         if (!filePath) return null;
+        let timeoutId;
         try {
-          const { data, error } = await sb.storage
-            .from(BUCKET_NAME)
-            .createSignedUrl(filePath, 3600);
-          if (error || !data || !data.signedUrl) return null;
-          return data.signedUrl;
+          const result = await Promise.race([
+            sb.storage.from(BUCKET_NAME).createSignedUrl(filePath, 3600),
+            new Promise((_, reject) => {
+              timeoutId = setTimeout(() => reject(new Error("فائل لنک بنانے میں وقت زیادہ لگ رہا ہے۔")), 7000);
+            })
+          ]);
+          if (result.error || !result.data || !result.data.signedUrl) return null;
+          return result.data.signedUrl;
         } catch (_) {
           return null;
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
         }
       }
 
@@ -1251,11 +1257,17 @@
         if (!threadId) return;
         const loadVersion = ++state.messageLoadVersion;
         try {
-          const { data, error } = await sb
-            .from("chat_messages")
-            .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
-            .eq("thread_id", threadId)
-            .order("created_at", { ascending: true });
+          let timeoutId;
+          const queryResult = await Promise.race([
+            sb.from("chat_messages")
+              .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
+              .eq("thread_id", threadId)
+              .order("created_at", { ascending: true }),
+            new Promise((_, reject) => {
+              timeoutId = setTimeout(() => reject(new Error("سرور سے پیغامات کا جواب نہیں آ رہا۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔")), 15000);
+            })
+          ]).finally(() => { if (timeoutId) clearTimeout(timeoutId); });
+          const { data, error } = queryResult;
 
           if (error) {
             throw new Error("پیغامات لوڈ کرنے میں خرابی: " + error.message);
@@ -1277,7 +1289,12 @@
           }
         } catch (err) {
           if (state.activeThreadId === threadId && loadVersion === state.messageLoadVersion && !silent) {
-            setBanner(el.chatBanner, "error", err && err.message ? err.message : "پیغامات نہیں مل سکے۔");
+            const message = err && err.message ? err.message : "پیغامات نہیں مل سکے۔";
+            setBanner(el.chatBanner, "error", message);
+            el.messagesArea.replaceChildren(Object.assign(document.createElement("div"), {
+              className: "empty-state",
+              textContent: message
+            }));
           }
         }
       }
