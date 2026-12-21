@@ -736,12 +736,29 @@
       // Native Android wrapper dispatches the current FCM token to this page.
       let pendingNativeFcmToken = "";
       let pendingNativeThreadId = "";
+      let nativeThreadOpenPromise = null;
       async function openNativePendingThread() {
+        if (nativeThreadOpenPromise) return nativeThreadOpenPromise;
         if (!pendingNativeThreadId || !state.user) return;
-        const threadId = pendingNativeThreadId;
-        pendingNativeThreadId = "";
-        await loadHomeData(false);
-        if (getThreadById(threadId)) await openConversation(threadId);
+        nativeThreadOpenPromise = (async () => {
+          // Process notification deep-links one at a time. Android may deliver the
+          // intent while the WebView/auth session is still being restored.
+          while (pendingNativeThreadId && state.user) {
+            const threadId = pendingNativeThreadId;
+            pendingNativeThreadId = "";
+            await loadHomeData(false);
+            if (state.user && getThreadById(threadId)) {
+              await openConversation(threadId);
+            }
+          }
+        })();
+        try {
+          await nativeThreadOpenPromise;
+        } finally {
+          nativeThreadOpenPromise = null;
+          // Handle a notification that arrived at the very end of the previous run.
+          if (pendingNativeThreadId && state.user) openNativePendingThread();
+        }
       }
       window.addEventListener("open-chat-thread", (event) => {
         const threadId = event && event.detail ? String(event.detail) : "";
@@ -1910,7 +1927,11 @@
         });
 
         sb.auth.onAuthStateChange(async (event, session) => {
-          if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED" || event === "SIGNED_IN") {
+          // Initial restoration is handled by getSession(), and interactive login
+          // is handled by handleLogin(). Re-running full app initialization on
+          // TOKEN_REFRESHED/SIGNED_IN can reload the home list while a notification
+          // deep-link is opening a chat, producing a visible blink/reopen race.
+          if (event === "SIGNED_OUT") {
             await enforceAdminSession(session);
           }
         });
