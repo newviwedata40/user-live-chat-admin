@@ -1274,17 +1274,10 @@
         if (!threadId) return;
         const loadVersion = ++state.messageLoadVersion;
         try {
-          let timeoutId;
-          const queryResult = await Promise.race([
-            sb.from("chat_messages")
-              .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
-              .eq("thread_id", threadId)
-              .order("created_at", { ascending: true }),
-            new Promise((_, reject) => {
-              timeoutId = setTimeout(() => reject(new Error("سرور سے پیغامات کا جواب نہیں آ رہا۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔")), 15000);
-            })
-          ]).finally(() => { if (timeoutId) clearTimeout(timeoutId); });
-          const { data, error } = queryResult;
+          const { data, error } = await sb.from("chat_messages")
+            .select("id, thread_id, sender, body, file_path, file_name, mime_type, file_size, created_at")
+            .eq("thread_id", threadId)
+            .order("created_at", { ascending: true });
 
           if (error) {
             throw new Error("پیغامات لوڈ کرنے میں خرابی: " + error.message);
@@ -1328,14 +1321,8 @@
           return;
         }
 
-        const signedUrlMap = new Map();
-        await Promise.all(snapshot.map(async (m) => {
-          if (m.file_path && !m._localOnly) {
-            const url = await getSignedUrlSafe(m.file_path);
-            if (url) signedUrlMap.set(m.file_path, url);
-          }
-        }));
-        if (renderVersion !== state.renderVersion || state.activeThreadId !== activeThreadId) return;
+        // Render text immediately. Attachment URLs are fetched in the background
+        // so a slow storage request can never hold the whole conversation on loading.
 
         const existingRows = new Map();
         el.messagesArea.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
@@ -1376,7 +1363,7 @@
           if (m.file_name || m.file_path) {
             const attach = document.createElement("div");
             attach.className = "attach-box";
-            const signedUrl = m.file_path ? signedUrlMap.get(m.file_path) : null;
+            const signedUrl = null;
             const isImg = (m.mime_type && m.mime_type.startsWith("image/")) ||
               /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
             if (isImg && signedUrl) {
@@ -1406,6 +1393,31 @@
               attach.appendChild(noUrl);
             }
             bubble.appendChild(attach);
+            if (m.file_path && !m._localOnly) {
+              getSignedUrlSafe(m.file_path).then((url) => {
+                if (!url || !attach.isConnected || renderVersion !== state.renderVersion ||
+                    state.activeThreadId !== activeThreadId) return;
+                const isImage = (m.mime_type && m.mime_type.startsWith("image/")) ||
+                  /\\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
+                if (isImage) {
+                  const img = document.createElement("img");
+                  img.src = url;
+                  img.alt = m.file_name || "منسلک تصویر";
+                  img.loading = "lazy";
+                  attach.insertBefore(img, attach.firstChild);
+                }
+                const link = document.createElement("a");
+                link.className = "attach-link";
+                link.href = url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.download = m.file_name || "attachment";
+                link.textContent = "فائل دیکھیں / ڈاؤن لوڈ کریں";
+                const errorLine = attach.querySelector("div[style]");
+                if (errorLine && errorLine.textContent.includes("لنک تیار")) errorLine.remove();
+                attach.appendChild(link);
+              });
+            }
           }
 
           const meta = document.createElement("div");
@@ -1622,8 +1634,10 @@
           clearPendingFile();
 
           state.lastMessageByThread.set(threadId, data);
+          const activeThread = getThreadById(threadId);
+          if (activeThread) activeThread.last_activity_at = data.created_at || new Date().toISOString();
+          renderThreadList();
           await renderMessages();
-          await loadHomeData(true);
         } catch (err) {
           // Mark optimistic message as failed; do NOT claim success
           const target = state.messages.find((m) => m.id === tempId);
