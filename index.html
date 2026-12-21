@@ -1398,7 +1398,7 @@
                 if (!url || !attach.isConnected || renderVersion !== state.renderVersion ||
                     state.activeThreadId !== activeThreadId) return;
                 const isImage = (m.mime_type && m.mime_type.startsWith("image/")) ||
-                  /\\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
+                  /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
                 if (isImage) {
                   const img = document.createElement("img");
                   img.src = url;
