@@ -676,8 +676,8 @@
         <button id="clearFileBtn" type="button" class="action-chip">ہٹائیں</button>
       </div>
       <form id="composerForm" class="composer">
-        <input id="fileInput" type="file" hidden accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.apk,application/vnd.android.package-archive" />
-        <button id="attachBtn" type="button" class="attach-btn" title="فائل منسلک کریں" aria-label="فائل منسلک کریں">+</button>
+        <input id="fileInput" class="file-input-accessible" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.apk,application/vnd.android.package-archive" />
+        <label id="attachBtn" for="fileInput" class="attach-btn" title="فائل منسلک کریں" aria-label="فائل منسلک کریں">+</label>
         <textarea id="messageInput" rows="1" placeholder="پیغام لکھیں..."></textarea>
         <button id="sendBtn" type="submit" class="send-btn">بھیجیں</button>
       </form>
@@ -769,7 +769,10 @@
         realtimeChannel: null,
         pollTimer: null,
         isBusy: false,
-        listenersBound: false
+        listenersBound: false,
+        homeLoadVersion: 0,
+        messageLoadVersion: 0,
+        renderVersion: 0
       };
 
       const READ_STATE_KEY = "user_live_chat_admin_read_v1";
@@ -999,6 +1002,7 @@
 
       async function loadHomeData(silent = false) {
         if (!state.user) return;
+        const loadVersion = ++state.homeLoadVersion;
         if (!silent) {
           el.syncStatus.textContent = "اپڈیٹ ہو رہا ہے...";
         }
@@ -1007,7 +1011,8 @@
           const [threadsRes, blocksRes, recentMsgsRes] = await Promise.all([
             sb.from("chat_threads")
               .select("id, user_id, phone, created_at, last_activity_at")
-              .order("last_activity_at", { ascending: false, nullsFirst: false }),
+              .order("last_activity_at", { ascending: false, nullsFirst: false })
+              .order("created_at", { ascending: false }),
             sb.from("chat_blocks")
               .select("user_id, reason, created_at"),
             sb.from("chat_messages")
@@ -1022,6 +1027,7 @@
           if (blocksRes.error) {
             throw new Error("بلاک لسٹ لوڈ کرنے میں خرابی: " + blocksRes.error.message);
           }
+          if (loadVersion !== state.homeLoadVersion) return;
 
           state.threads = Array.isArray(threadsRes.data) ? threadsRes.data : [];
 
@@ -1102,6 +1108,7 @@
           if (hasUnread) {
             const uBadge = document.createElement("span");
             uBadge.className = "badge-unread";
+            uBadge.textContent = "✓";
             uBadge.title = "نیا، ابھی نہ پڑھا گیا پیغام";
             uBadge.setAttribute("aria-label", "نیا پیغام");
             top.appendChild(uBadge);
@@ -1218,6 +1225,7 @@
 
       async function loadMessagesForThread(threadId, silent = false) {
         if (!threadId) return;
+        const loadVersion = ++state.messageLoadVersion;
         try {
           const { data, error } = await sb
             .from("chat_messages")
@@ -1229,7 +1237,7 @@
             throw new Error("پیغامات لوڈ کرنے میں خرابی: " + error.message);
           }
 
-          if (state.activeThreadId !== threadId) return;
+          if (state.activeThreadId !== threadId || loadVersion !== state.messageLoadVersion) return;
 
           const rows = Array.isArray(data) ? data : [];
           // Keep any local optimistic "sending" or "failed" rows that haven't appeared in DB yet
@@ -1251,40 +1259,51 @@
       }
 
       async function renderMessages() {
-        if (!state.messages.length) {
-          el.messagesArea.innerHTML = '<div class="empty-state">اس چیٹ میں ابھی کوئی پیغام نہیں ہے۔</div>';
+        const renderVersion = ++state.renderVersion;
+        const snapshot = state.messages.slice();
+        if (!snapshot.length) {
+          el.messagesArea.replaceChildren(Object.assign(document.createElement("div"), {
+            className: "empty-state",
+            textContent: "اس چیٹ میں ابھی کوئی پیغام نہیں ہے۔"
+          }));
           return;
         }
 
-        // Pre-fetch signed URLs for attachments
         const signedUrlMap = new Map();
-        for (const m of state.messages) {
+        await Promise.all(snapshot.map(async (m) => {
           if (m.file_path && !m._localOnly) {
             const url = await getSignedUrlSafe(m.file_path);
             if (url) signedUrlMap.set(m.file_path, url);
           }
-        }
+        }));
+        if (renderVersion !== state.renderVersion || !state.activeThreadId) return;
 
-        const frag = document.createDocumentFragment();
         const existingRows = new Map();
         el.messagesArea.querySelectorAll(".msg-row[data-message-id]").forEach((node) => {
           existingRows.set(node.dataset.messageId, node);
         });
         const wasNearBottom = el.messagesArea.scrollHeight - el.messagesArea.scrollTop - el.messagesArea.clientHeight < 90;
         const previousScrollTop = el.messagesArea.scrollTop;
-        for (const m of state.messages) {
+        const orderedNodes = [];
+
+        for (const m of snapshot) {
           const messageId = m.id ? String(m.id) : "";
-          if (messageId && existingRows.has(messageId)) {
-            // Keep the existing row exactly where it is in the live DOM.
-            // Moving it through a DocumentFragment makes Android WebView repaint/blink it.
+          let row = messageId ? existingRows.get(messageId) : null;
+          if (row) {
             existingRows.delete(messageId);
+            const status = row.querySelector(".msg-status");
+            if (status && m._status) {
+              status.textContent = m._status === "sending" ? "بھیجا جا رہا ہے..." : (m._status === "failed" ? "ناکام" : "بھیج دیا گیا");
+              status.classList.toggle("failed", m._status === "failed");
+            }
+            orderedNodes.push(row);
             continue;
           }
+
           const senderSide = m.sender === "admin" ? "admin" : "user";
-          const row = document.createElement("div");
+          row = document.createElement("div");
           row.className = "msg-row " + senderSide;
           if (messageId) row.dataset.messageId = messageId;
-
           const bubble = document.createElement("div");
           bubble.className = "bubble";
 
@@ -1298,11 +1317,9 @@
           if (m.file_name || m.file_path) {
             const attach = document.createElement("div");
             attach.className = "attach-box";
-
             const signedUrl = m.file_path ? signedUrlMap.get(m.file_path) : null;
             const isImg = (m.mime_type && m.mime_type.startsWith("image/")) ||
-                          /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
-
+              /\.(png|jpe?g|gif|webp|bmp)$/i.test(m.file_name || "");
             if (isImg && signedUrl) {
               const img = document.createElement("img");
               img.src = signedUrl;
@@ -1310,12 +1327,10 @@
               img.loading = "lazy";
               attach.appendChild(img);
             }
-
             const nameLine = document.createElement("div");
             nameLine.className = "ltr";
             nameLine.textContent = (m.file_name || "فائل") + (m.file_size ? " (" + formatBytes(m.file_size) + ")" : "");
             attach.appendChild(nameLine);
-
             if (signedUrl) {
               const link = document.createElement("a");
               link.className = "attach-link";
@@ -1331,13 +1346,11 @@
               noUrl.textContent = "فائل کا لنک تیار نہیں ہو سکا۔";
               attach.appendChild(noUrl);
             }
-
             bubble.appendChild(attach);
           }
 
           const meta = document.createElement("div");
           meta.className = "msg-meta";
-
           const timeSpan = document.createElement("span");
           timeSpan.textContent = formatDateTime(m.created_at);
           meta.appendChild(timeSpan);
@@ -1371,22 +1384,25 @@
 
           bubble.appendChild(meta);
           row.appendChild(bubble);
-          frag.appendChild(row);
+          orderedNodes.push(row);
         }
 
-        // Remove only messages that disappeared (for example, after a delete).
-        // Existing rows and image elements are never detached or reinserted.
         existingRows.forEach((node) => node.remove());
         const emptyState = el.messagesArea.querySelector(".empty-state");
         if (emptyState) emptyState.remove();
-        const addedRows = frag.childElementCount;
-        if (addedRows) {
-          el.messagesArea.appendChild(frag);
-          if (wasNearBottom) {
-            el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+
+        let cursor = el.messagesArea.firstElementChild;
+        for (const node of orderedNodes) {
+          if (node === cursor) {
+            cursor = cursor.nextElementSibling;
           } else {
-            el.messagesArea.scrollTop = previousScrollTop;
+            el.messagesArea.insertBefore(node, cursor);
           }
+        }
+        if (wasNearBottom) {
+          el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+        } else {
+          el.messagesArea.scrollTop = previousScrollTop;
         }
       }
 
@@ -1811,10 +1827,7 @@
         el.toggleBlockBtn.addEventListener("click", handleToggleBlock);
         el.deleteChatBtn.addEventListener("click", handleDeleteChat);
 
-        el.attachBtn.addEventListener("click", () => {
-          el.fileInput.click();
-        });
-
+        // The native label-for association opens the picker reliably on mobile browsers.
         el.fileInput.addEventListener("change", handleFileChosen);
         el.clearFileBtn.addEventListener("click", clearPendingFile);
         el.composerForm.addEventListener("submit", handleSendMessage);
