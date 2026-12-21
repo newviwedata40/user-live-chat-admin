@@ -1058,6 +1058,17 @@
         state.activeThreadId = null;
         state.messages = [];
         clearPendingFile();
+        if (pendingNativeFcmToken) {
+          try {
+            const { error } = await sb.from("admin_push_devices")
+              .delete()
+              .eq("fcm_token", pendingNativeFcmToken);
+            if (error) console.warn("Could not unregister admin push token:", error.message);
+          } catch (error) {
+            console.warn("Admin push token cleanup failed:", error);
+          }
+        }
+        pendingNativeFcmToken = "";
         try {
           await sb.auth.signOut({ scope: "local" });
         } catch (_) {}
