@@ -15,8 +15,8 @@ android {
         applicationId = "com.newviwedata40.userlivechatadmin"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     compileOptions {
