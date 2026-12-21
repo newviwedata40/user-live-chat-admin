@@ -725,11 +725,32 @@
         return;
       }
 
+      const LEGACY_AUTH_STORAGE_KEY = "sb-yuerxszhnagcsxnclval-auth-token";
+      const ADMIN_AUTH_STORAGE_KEY = "sb-yuerxszhnagcsxnclval-admin-auth-token";
+
+      // Preserve the old admin login only if the legacy session belongs to this
+      // exact admin account. Never import an anonymous visitor session here.
+      try {
+        if (!localStorage.getItem(ADMIN_AUTH_STORAGE_KEY)) {
+          const legacy = localStorage.getItem(LEGACY_AUTH_STORAGE_KEY);
+          if (legacy) {
+            const parsed = JSON.parse(legacy);
+            const email = parsed && parsed.user && parsed.user.email;
+            if (email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+              localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, legacy);
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Legacy admin session migration skipped:", error);
+      }
+
       const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: false
+          detectSessionInUrl: false,
+          storageKey: ADMIN_AUTH_STORAGE_KEY
         }
       });
 
@@ -979,7 +1000,7 @@
         if (!isAuthorizedAdmin(user)) {
           state.user = null;
           cleanupRealtimeAndPolling();
-          await sb.auth.signOut();
+          await sb.auth.signOut({ scope: "local" });
           setBanner(el.loginBanner, "error", "یہ اکاؤنٹ ایڈمن کے لیے مجاز نہیں ہے۔");
           showScreen("login", false);
           return false;
@@ -1038,7 +1059,7 @@
         state.messages = [];
         clearPendingFile();
         try {
-          await sb.auth.signOut();
+          await sb.auth.signOut({ scope: "local" });
         } catch (_) {}
         state.user = null;
         showScreen("login", false);
