@@ -737,18 +737,21 @@
       let pendingNativeFcmToken = "";
       let pendingNativeThreadId = "";
       let nativeThreadOpenPromise = null;
+      let adminSessionReady = false;
       async function openNativePendingThread() {
         if (nativeThreadOpenPromise) return nativeThreadOpenPromise;
-        if (!pendingNativeThreadId || !state.user) return;
+        if (!pendingNativeThreadId || !state.user || !adminSessionReady) return;
         nativeThreadOpenPromise = (async () => {
           // Process notification deep-links one at a time. Android may deliver the
           // intent while the WebView/auth session is still being restored.
-          while (pendingNativeThreadId && state.user) {
+          while (pendingNativeThreadId && state.user && adminSessionReady) {
             const threadId = pendingNativeThreadId;
             pendingNativeThreadId = "";
-            await loadHomeData(false);
+            if (!getThreadById(threadId)) await loadHomeData(false);
             if (state.user && getThreadById(threadId)) {
               await openConversation(threadId);
+            } else if (state.user) {
+              setBanner(el.homeBanner, "warn", "نوٹیفکیشن والی چیٹ دستیاب نہیں یا حذف ہو چکی ہے۔");
             }
           }
         })();
@@ -757,14 +760,14 @@
         } finally {
           nativeThreadOpenPromise = null;
           // Handle a notification that arrived at the very end of the previous run.
-          if (pendingNativeThreadId && state.user) openNativePendingThread();
+          if (pendingNativeThreadId && state.user && adminSessionReady) openNativePendingThread();
         }
       }
       window.addEventListener("open-chat-thread", (event) => {
         const threadId = event && event.detail ? String(event.detail) : "";
         if (!threadId) return;
         pendingNativeThreadId = threadId;
-        if (state.user) openNativePendingThread();
+        if (state.user && adminSessionReady) openNativePendingThread();
       });
 
       async function registerNativePushToken(token) {
@@ -964,6 +967,7 @@
       }
 
       async function enforceAdminSession(session) {
+        adminSessionReady = false;
         const user = session && session.user ? session.user : null;
         if (!user) {
           state.user = null;
@@ -984,10 +988,11 @@
         state.user = user;
         if (pendingNativeFcmToken) registerNativePushToken(pendingNativeFcmToken);
         setBanner(el.loginBanner, "", "");
-        if (!el.chatScreen.classList.contains("active")) {
+        if (!pendingNativeThreadId && !el.chatScreen.classList.contains("active")) {
           showScreen("home", false);
         }
         await loadHomeData(false);
+        adminSessionReady = true;
         setupRealtimeAndPolling();
         if (pendingNativeThreadId) await openNativePendingThread();
         return true;
@@ -1815,7 +1820,20 @@
             .on(
               "postgres_changes",
               { event: "*", schema: "public", table: "chat_threads" },
-              async () => {
+              async (payload) => {
+                const eventType = payload && payload.eventType;
+                const row = payload && payload.new ? payload.new : null;
+                if (eventType === "UPDATE" && row && row.id) {
+                  const cachedThread = getThreadById(row.id);
+                  if (cachedThread) {
+                    cachedThread.last_activity_at = row.last_activity_at || cachedThread.last_activity_at;
+                    renderThreadList();
+                    updateActiveChatHeader();
+                  } else {
+                    await loadHomeData(true);
+                  }
+                  return;
+                }
                 await loadHomeData(true);
               }
             )
@@ -1844,7 +1862,9 @@
                   state.unreadByThread.set(newMsg.thread_id, prevCount + 1);
                 }
 
-                await loadHomeData(true);
+                const cachedThread = getThreadById(newMsg.thread_id);
+                if (cachedThread) cachedThread.last_activity_at = newMsg.created_at || cachedThread.last_activity_at;
+                renderThreadList();
               }
             )
             .on(
